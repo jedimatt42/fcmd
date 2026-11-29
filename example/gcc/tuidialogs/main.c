@@ -16,7 +16,7 @@ static const char* menu_items[3] = { "One", "Two", "Three" };
 
 static void to_text(void) {
     struct GfxInformation info;
-    if (gfx_get_info(&info) == GFX_OK && info.vdp_type == VDP_F18A) {
+    if (gfx_get_info(&info) == GFX_OK && VDP_IS_F18A(info.vdp_type)) {
         /* 80x30 is the only mode that supports the TIPI mouse pointer, so run
            the dialogs there when the hardware allows it. */
         gfx_screen(GFX_MODE_F18A_TEXT80X30, GFX_SPRITE_16X16, 0);

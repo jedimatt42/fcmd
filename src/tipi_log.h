@@ -5,7 +5,7 @@
 
 void tipi_log(char* msg);
 
-DECLARE_BANKED_VOID(tipi_log, BANK(7), bk_tipi_log, (char* msg), (msg))
+DECLARE_BANKED_VOID(tipi_log, BANK(0), bk_tipi_log, (char* msg), (msg))
 
 #endif
 

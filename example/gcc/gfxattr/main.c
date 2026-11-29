@@ -131,12 +131,12 @@ int main(char* args) {
     text_pat = gfx_pattern_define(0, tile_data, 8);
 
     test_multicolor();
-    if (vdp == VDP_9938 || vdp == VDP_9958 || vdp == VDP_F18A) {
+    if (vdp == VDP_9938 || vdp == VDP_9958 || VDP_IS_F18A(vdp)) {
         test_text80();
     } else {
         FC_SKIP("TEXT80 requires V9938/V9958/F18A");
     }
-    if (vdp == VDP_F18A) {
+    if (VDP_IS_F18A(vdp)) {
         test_f18a_text();
     } else {
         FC_SKIP("F18A_TEXT80X30 requires F18A");

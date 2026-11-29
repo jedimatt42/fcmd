@@ -66,10 +66,10 @@ static int expected_supported(int mode, int vdp) {
     if (mode == GFX_MODE_GRAPHICS1 || mode == GFX_MODE_TEXT40 ||
         mode == GFX_MODE_GRAPHICS2 || mode == GFX_MODE_MULTICOLOR) {
         return vdp == VDP_9918 || vdp == VDP_9938 || vdp == VDP_9958 ||
-               vdp == VDP_F18A;
+               VDP_IS_F18A(vdp);
     }
     if (mode == GFX_MODE_TEXT80) {
-        return vdp == VDP_9938 || vdp == VDP_9958 || vdp == VDP_F18A;
+        return vdp == VDP_9938 || vdp == VDP_9958 || VDP_IS_F18A(vdp);
     }
     if (mode >= GFX_MODE_GRAPHICS3 && mode <= GFX_MODE_GRAPHICS7) {
         return vdp == VDP_9938 || vdp == VDP_9958;
@@ -77,7 +77,7 @@ static int expected_supported(int mode, int vdp) {
     if (is_yjk(mode)) {
         return vdp == VDP_9958;
     }
-    return mode == GFX_MODE_F18A_TEXT80X30 && vdp == VDP_F18A;
+    return mode == GFX_MODE_F18A_TEXT80X30 && VDP_IS_F18A(vdp);
 }
 
 static int expected_caps(int mode) {
@@ -311,7 +311,7 @@ static void announce_availability(int vdp) {
     term_puts(hex_from_uint((unsigned int)vdp));
     term_putc('\n');
     FC_CHECK(vdp == VDP_9918 || vdp == VDP_9938 || vdp == VDP_9958 ||
-             vdp == VDP_F18A);
+             VDP_IS_F18A(vdp));
 
     term_puts("Mode availability:\n");
     for (i = 0; i < NMODES; i++) {
@@ -336,7 +336,7 @@ static void test_errors(int vdp) {
     FC_CHECK_EQ(gfx_screen(GFX_MODE_GRAPHICS2, GFX_SPRITE_8X8, 0x8000),
                 GFX_ERR_UNSUPPORTED);
 
-    if (vdp == VDP_F18A) {
+    if (VDP_IS_F18A(vdp)) {
         FC_CHECK_EQ(gfx_screen(GFX_MODE_F18A_TEXT80X30, GFX_SPRITE_8X8, 0),
                     GFX_ERR_UNSUPPORTED);
     }

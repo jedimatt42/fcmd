@@ -195,11 +195,12 @@ int gpu_push(unsigned int vram_src, unsigned int len, struct GpuFrame* frame) {
     gpu_free += (len + 1) & ~1;
 
     /*
-     * Only the managed 80x30 mode expects the F18A to stay unlocked. In any
-     * other mode restore the lock state the mode setup selected.
+     * The position-attribute text modes (80x24, 80x30, 80x48, 80x60) leave
+     * the F18A unlocked and need it that way. In any other mode restore the
+     * lock state the mode setup selected.
      */
-    if ((nTextFlags & (TEXT_FLAG_IS_F18A | TEXT_HEIGHT_30)) !=
-        (TEXT_FLAG_IS_F18A | TEXT_HEIGHT_30)) {
+    if ((nTextFlags & (TEXT_FLAG_IS_F18A | TEXT_FLAG_HAS_ATTRIBUTES)) !=
+        (TEXT_FLAG_IS_F18A | TEXT_FLAG_HAS_ATTRIBUTES)) {
         VDP_SET_REGISTER(0x39, 0x00);
     }
     return GFX_OK;

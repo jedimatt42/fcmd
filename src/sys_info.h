@@ -13,6 +13,7 @@ struct SystemInformation {
   struct DeviceServiceRoutine* currentDsr;
   const char* currentPath;
   unsigned int vdp_io_buf;
+  int vdp_type;
 };
 
 void sys_info(struct SystemInformation* info);

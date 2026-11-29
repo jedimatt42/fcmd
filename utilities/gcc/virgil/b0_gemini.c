@@ -103,7 +103,7 @@ int must_redraw(int prev_lc, int prev_lo, int prev_cmd, struct State* state) {
   }
   // redraw if there have been more lines, our screen isn't full, and we are not IDLE
   if (state->cmd != CMD_IDLE) {
-    if (state->line_count >= prev_lc && (state->line_offset + 28 <= state->line_count)) {
+    if (state->line_count >= prev_lc && (state->line_offset + state->content_rows <= state->line_count)) {
       return 1;
     }
   }
@@ -289,8 +289,12 @@ int check_requirements() {
   struct GfxInformation dinfo;
   gfx_get_info(&dinfo);
   int res = 0;
-  if (dinfo.vdp_type != VDP_F18A) {
+  if (!VDP_IS_F18A(dinfo.vdp_type)) {
     term_puts("F18A required\n");
+    res = 1;
+  }
+  if (dinfo.width != 80) {
+    term_puts("80 column text mode required\n");
     res = 1;
   }
   struct SamsInformation sinfo;

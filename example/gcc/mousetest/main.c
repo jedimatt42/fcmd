@@ -23,7 +23,7 @@ static void test_mouse(void) {
         FC_SKIP("no display information");
         return;
     }
-    if (!(info.vdp_type == VDP_F18A && info.height == 30)) {
+    if (!(VDP_IS_F18A(info.vdp_type) && info.height == 30)) {
         FC_SKIP("mouse requires F18A 80x30");
         return;
     }

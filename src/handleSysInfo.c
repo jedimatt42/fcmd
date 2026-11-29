@@ -33,6 +33,8 @@ int handleSysInfo() {
     tputs_rom("V9938 ");
   } else if (di.vdp_type == VDP_9958) {
     tputs_rom("V9958 ");
+  } else if (di.vdp_type == VDP_PICO9918) {
+    tputs_rom("PICO9918 ");
   } else if (di.vdp_type == VDP_F18A) {
     tputs_rom("F18A ");
   } else {

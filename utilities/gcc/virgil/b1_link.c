@@ -1,6 +1,7 @@
 #include <fc_api.h>
 #include "link.h"
 #include "page.h"
+#include "gemini.h"
 
 static char buf[256];
 
@@ -25,7 +26,7 @@ void FC_SAMS(1,link_set_url(char* dst, int line_id)) {
     i++;
   }
   int b = 0;
-  while(i < 80 && line[i] != ' ' && line[i] != '\t' && line[i] != 0) {
+  while(i < state.screen_width && line[i] != ' ' && line[i] != '\t' && line[i] != 0) {
    dst[b++] = line[i++];
   }
   link_line = page_get_line(++idx);
@@ -33,10 +34,10 @@ void FC_SAMS(1,link_set_url(char* dst, int line_id)) {
   while (link_line->type == LINE_TYPE_LINK_CONT && !done) {
     line = link_line->data;
     i = 3; // we control the '-> ' prefix
-    while(b < 255 && i < 80 && line[i] != ' ' && line[i] != '\t' && line[i] != 0) {
+    while(b < 255 && i < state.screen_width && line[i] != ' ' && line[i] != '\t' && line[i] != 0) {
       dst[b++] = line[i++];
     }
-    if (i < 80) {
+    if (i < state.screen_width) {
       done = 1;
     }
     link_line = page_get_line(++idx);

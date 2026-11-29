@@ -57,13 +57,17 @@ void copySingleFile(struct CopySpec* src, struct CopySpec* dst) {
   }
 
   // copy all the data blocks
+  int maxBlocks = vdp_filesystem_file_buffer_size >> 8;
+  if (maxBlocks < 1) {
+    maxBlocks = 1;
+  }
   int blockId = 0;
   while(blockId < totalBlocks) {
     addInfoPtr->first_sector = blockId;
 
     int blk_cnt = totalBlocks - blockId;
-    if (blk_cnt > 17) {
-      blk_cnt = 17;
+    if (blk_cnt > maxBlocks) {
+      blk_cnt = maxBlocks;
     }
 
     // read a batch of blocks

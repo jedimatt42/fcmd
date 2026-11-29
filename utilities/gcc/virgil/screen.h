@@ -2,10 +2,6 @@
 
 #include <fc_api.h>
 
-#define XMENU 60
-#define XSTOP 68
-#define XQUIT 75
-
 #define BL 0xB6
 #define BR 0xC7
 #define BS 0xC4

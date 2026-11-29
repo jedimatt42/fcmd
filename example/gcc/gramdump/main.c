@@ -267,7 +267,7 @@ int main(char* args) {
         term_puts("gfx_get_info failed\n");
         return 1;
     }
-    if (gfx.vdp_type != VDP_F18A) {
+    if (!VDP_IS_F18A(gfx.vdp_type)) {
         term_puts("not an F18A\n");
         return 1;
     }

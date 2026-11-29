@@ -53,6 +53,10 @@ int handleChecksum() {
   int sum2 = 0;
 
   int totalBlocks = addInfoPtr->first_sector;
+  int maxBlocks = vdp_filesystem_file_buffer_size >> 8;
+  if (maxBlocks < 1) {
+    maxBlocks = 1;
+  }
 
   // now read and process all the blocks
   int blockId = 0;
@@ -60,8 +64,8 @@ int handleChecksum() {
     addInfoPtr->first_sector = blockId;
 
     int blk_cnt = totalBlocks - blockId;
-    if (blk_cnt > 17) {
-      blk_cnt = 17;
+    if (blk_cnt > maxBlocks) {
+      blk_cnt = maxBlocks;
     }
 
     err = bk_lvl2_input(dsr->crubase, iocode, filename, blk_cnt, addInfoPtr);

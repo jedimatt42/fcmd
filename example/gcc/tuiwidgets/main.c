@@ -200,7 +200,7 @@ int main(char* args) {
     FC_CHECK_EQ(oom, 1);
 
     test_text40();
-    if (vdp == VDP_F18A) {
+    if (VDP_IS_F18A(vdp)) {
         test_f18a_text();
     } else {
         FC_SKIP("F18A_TEXT80X30 requires F18A");

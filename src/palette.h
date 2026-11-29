@@ -5,6 +5,6 @@
 
 void set_palette(int palset, const char* palette);
 
-DECLARE_BANKED_VOID(set_palette, BANK(7), bk_set_palette, (int palset, const char* palette), (palset, palette))
+DECLARE_BANKED_VOID(set_palette, BANK(9), bk_set_palette, (int palset, const char* palette), (palset, palette))
 
 #endif

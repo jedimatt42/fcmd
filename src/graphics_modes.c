@@ -31,7 +31,7 @@ static void gfx_set_mode_info(int mode, int width, int height, int physical_widt
                               int physical_height, int colors, int color_model,
                               int capabilities, int page_count) {
     if (vdp_type == VDP_F18A) capabilities |= GFX_CAP_PALETTE;
-    gfx_info.vdp_type = vdp_type;
+    gfx_info.vdp_type = vdp_info_type();
     gfx_info.isPal = pal;
     gfx_info.mode = mode;
     gfx_info.width = width;

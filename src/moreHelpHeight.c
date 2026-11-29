@@ -11,8 +11,9 @@ int moreHelpHeight(char* tok) {
   }
 
   tputs_rom("==Set Screen Height==\n\n"
-            "height <24|26|30>\n\n"
-            "24 all modes, 26 9938/9958, 30 F18A.\n");
+            "height <24|26|30|48|60>\n\n"
+            "24 all modes, 26 9938/9958, 30 F18A,\n"
+            "48/60 PICO9918 in 80-column mode.\n");
   bk_tputc('\n');
   return 1;
 }

@@ -4,11 +4,21 @@
 #include "banking.h"
 
 extern int vdp_type;
+extern int vdp_pico9918;
 
 #define VDP_F18A 0xF18A
+#define VDP_PICO9918 0xF198
 #define VDP_9938 0x9938
 #define VDP_9958 0x9958
 #define VDP_9918 0x9918
+
+#define VDP_IS_F18A(t) ((t) == VDP_F18A || (t) == VDP_PICO9918)
+
+/* Type reported by the information APIs: PICO9918 when its F18A personality
+ * also identifies itself as a PICO9918, otherwise the detected VDP type. */
+static inline int vdp_info_type(void) {
+  return vdp_pico9918 ? VDP_PICO9918 : vdp_type;
+}
 
 int detect_vdp();
 

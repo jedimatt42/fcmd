@@ -9,6 +9,8 @@
 #include <vdp.h>
 
 int vdp_type;
+// Set when the F18A personality also identifies itself as a PICO9918.
+int vdp_pico9918;
 
 /*
  * Reset values for the V9938/V9958 control registers, R#0 through R#46.
@@ -94,6 +96,19 @@ static int detect_9938_id() {
   VDP_SET_REGISTER(0x0f, 0);
 
   return (reg1 & 0x04) ? VDP_9958 : VDP_9938;
+}
+
+/*
+ * The PICO9918 adds the 48/60-row modes to the F18A personality. Its status
+ * register 12 exposes the configuration value selected by R58; the default
+ * selection is the Pico model, which is non-zero. The F18A returns zero for
+ * this register. The caller must have unlocked the F18A already.
+ */
+int isPico9918() {
+  VDP_SET_REGISTER(0x0f, 12);
+  unsigned char id = VDPST;
+  VDP_SET_REGISTER(0x0f, 0);
+  return id != 0;
 }
 
 int detect_vdp() {

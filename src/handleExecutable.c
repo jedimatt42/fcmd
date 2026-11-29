@@ -18,6 +18,7 @@
 #include "runScript.h"
 #include "procinfo.h"
 #include "f18a_gpu.h"
+#include "fileblocks.h"
 #include <vdp.h>
 #include <conio.h>
 
@@ -433,9 +434,7 @@ int loadPagedFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename
     // every other page goes into A000 or B000
     int loadAddr = 0xA000 + ((page & 1) << 12);
     bk_map_page(procInfoPtr->base_page + page, loadAddr);
-    addInfoPtr->first_sector = blockId;
-    addInfoPtr->buffer = loadAddr;
-    int err = bk_lvl2_input_cpu(dsr->crubase, iocode, filename, 16, addInfoPtr);
+    bk_read_file_blocks(dsr, iocode, filename, addInfoPtr, blockId, 16, loadAddr);
     blockId += 16;
     page++;
   }
@@ -450,9 +449,7 @@ int loadPagedFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename
   int cpuAddr = 0xC000;
   while(blockId < totalBlocks) {
     bk_map_page(procInfoPtr->base_page + page, cpuAddr);
-    addInfoPtr->first_sector = blockId;
-    addInfoPtr->buffer = cpuAddr;
-    int err = bk_lvl2_input_cpu(dsr->crubase, iocode, filename, 16, addInfoPtr);
+    bk_read_file_blocks(dsr, iocode, filename, addInfoPtr, blockId, 16, cpuAddr);
     blockId += 16;
     
     if (cpuAddr != 0xF000) {
@@ -488,8 +485,6 @@ int loadFlatFormat(struct DeviceServiceRoutine *dsr, int iocode, char *filename,
   if (prepareMemory()) {
     return 1;
   }
-  char *cpuAddr = (char *)0xA000;
-
   // need to repair ?addInfo? to state before reading the first block
   clearAddInfo(addInfoPtr);
   bk_lvl2_input_cpu(dsr->crubase, iocode, filename, 0, addInfoPtr);
@@ -504,26 +499,13 @@ int loadFlatFormat(struct DeviceServiceRoutine *dsr, int iocode, char *filename,
     totalBlocks = 96;
   }
 
-  int blockId = 0;
-  while (blockId < totalBlocks) {
-    int blk_cnt = totalBlocks - blockId;
-    if (blk_cnt > 17) {
-      blk_cnt = 17;
-    }
-    int load_size = blk_cnt << 8;
-
-    addInfoPtr->first_sector = blockId;
-    addInfoPtr->buffer = (int) cpuAddr;
-    int err = bk_lvl2_input_cpu(dsr->crubase, iocode, filename, blk_cnt, addInfoPtr);
-    if (err) {
-      tputs_rom("error reading file: ");
-      bk_tputs_ram(bk_uint2hex(err));
-      bk_tputc('\n');
-      return 1;
-    }
-
-    cpuAddr += load_size;
-    blockId += blk_cnt;
+  int err = bk_read_file_blocks(dsr, iocode, filename, addInfoPtr, 0,
+                                totalBlocks, 0xA000);
+  if (err) {
+    tputs_rom("error reading file: ");
+    bk_tputs_ram(bk_uint2hex(err));
+    bk_tputc('\n');
+    return 1;
   }
 
   if (gpu_blob_length > 0 && gpu_blob_block > 0) {

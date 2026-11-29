@@ -19,7 +19,7 @@ int handlePalette() {
   char* tok = bk_strtokpeek(0, ' ');
   if (!bk_strcmpi(str2ram("/r"), tok)) {
       bk_strtok(0, ' '); // consume optional token
-      set_palette(0, 0);
+      bk_set_palette(0, 0);
   return 0;
   }
 
@@ -39,6 +39,6 @@ int handlePalette() {
       tputs_rom("error: 16 palette entries required\n");
   return 0;
   }
-  set_palette(0, (char*) user_pal);
+  bk_set_palette(0, (char*) user_pal);
   return 0;
 }

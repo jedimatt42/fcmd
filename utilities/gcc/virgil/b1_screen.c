@@ -17,7 +17,7 @@
 #define YELLOW_ON_BLACK (COLOR_LTYELLOW << 4 | COLOR_BLACK)
 #define BROWN_ON_BLACK (COLOR_DKYELLOW << 4 | COLOR_BLACK)
 
-#define XYOFF(x, y) ((x-1) + ((y-1)*80))
+#define XYOFF(x, y) ((x-1) + ((y-1)*state.screen_width))
 
 // Screen Coordinates are 1 based like ANSI
 
@@ -29,6 +29,14 @@ void FC_SAMS(1,init_screen()) {
   // attributes.
   exec_cmd("COLOR 14 1");
   exec_cmd("CLS");
+
+  state.screen_width = tui_screen_width();
+  state.screen_height = tui_screen_height();
+  state.content_rows = state.screen_height - 2;
+  state.has_color = tui_has_color();
+  state.xquit = state.screen_width - 5;
+  state.xstop = state.screen_width - 12;
+  state.xmenu = state.screen_width - 20;
 
   struct GfxInformation dinfo;
   gfx_get_info(&dinfo);
@@ -51,11 +59,13 @@ int __attribute__((noinline)) write_string(int offset, char* str, int limit) {
 }
 
 void __attribute__((noinline)) set_line_color(int offset, int color) {
-  vdp_memset(colorAddr + offset, color, 80);
+  if (state.has_color) {
+    vdp_memset(colorAddr + offset, color, state.screen_width);
+  }
 }
 
 void __attribute__((noinline)) set_line_text(int offset, char* text) {
-  vdp_memcpy(imageAddr + offset, text, 80);
+  vdp_memcpy(imageAddr + offset, text, state.screen_width);
 }
 
 void FC_SAMS(1,screen_title()) {
@@ -64,32 +74,40 @@ void FC_SAMS(1,screen_title()) {
 
   term_gotoxy(1, 1);
   char tmp[80];
-  str_set(tmp, BS, 80);
+  str_set(tmp, BS, state.screen_width);
   tmp[1] = BL;
   tmp[2] = ' ';
-  str_copy(tmp + 3, VERSION);
+  if (state.screen_width >= 80) {
+    str_copy(tmp + 3, VERSION);
+  } else {
+    str_ncopy(tmp + 3, VERSION, 8);
+  }
   int i = str_len(tmp);
   tmp[i++] = ' ';
   tmp[i++] = BR;
-  i+=2;
-  tmp[i++] = BL;
-  str_copy(tmp + i, str_from_uint(samsInfo.next_page * 4));
-  i += str_len(tmp + i);
-  tmp[i++] = 'K';
-  tmp[i++] = '/';
-  str_copy(tmp + i, str_from_uint(samsInfo.total_pages * 4));
-  i += str_len(tmp + i);
-  tmp[i++] = 'K';
-  tmp[i++] = BR;
 
-  i = XMENU - 1;
+  // The memory counters do not fit beside the buttons on a 40-column screen.
+  if (state.screen_width >= 80) {
+    i+=2;
+    tmp[i++] = BL;
+    str_copy(tmp + i, str_from_uint(samsInfo.next_page * 4));
+    i += str_len(tmp + i);
+    tmp[i++] = 'K';
+    tmp[i++] = '/';
+    str_copy(tmp + i, str_from_uint(samsInfo.total_pages * 4));
+    i += str_len(tmp + i);
+    tmp[i++] = 'K';
+    tmp[i++] = BR;
+  }
+
+  i = state.xmenu - 1;
   tmp[i++] = BL;
   tmp[i++] = 0x19; // down arrow
   str_copy(tmp + i, "MENU");
   i += 4;
   tmp[i++] = BR;
 
-  i = XSTOP - 1;
+  i = state.xstop - 1;
   tmp[i++] = BL;
   if (state.cmd == CMD_READPAGE) {
     str_copy(tmp + i, "STOP");
@@ -99,7 +117,7 @@ void FC_SAMS(1,screen_title()) {
   i += 4;
   tmp[i++] = BR;
 
-  i = XQUIT - 1;
+  i = state.xquit - 1;
   tmp[i++] = BL;
   str_copy(tmp + i, "QUIT");
   i += 4;
@@ -112,11 +130,11 @@ void FC_SAMS(1,screen_title()) {
 
 void FC_SAMS(1,screen_status()) {
   screen_title();
-  set_line_color(XYOFF(1,30), CBLACK_ON_GREEN);
-  int offset = XYOFF(1,30);
-  vdp_memset(offset, ' ', 80);
+  set_line_color(XYOFF(1,state.screen_height), CBLACK_ON_GREEN);
+  int offset = XYOFF(1,state.screen_height);
+  vdp_memset(offset, ' ', state.screen_width);
   if (state.error[0] != 0 && state.error_ticks > 0) {
-    write_string(offset, state.error, 80);
+    write_string(offset, state.error, state.screen_width);
     return;
   }
   if (state.cmd == CMD_READPAGE) {
@@ -127,7 +145,7 @@ void FC_SAMS(1,screen_status()) {
     char* intstr = str_from_uint(lineno);
     offset += write_string(offset, intstr, 5);
     offset += write_string(offset, "-", 1);
-    lineno += 27;
+    lineno += state.content_rows - 1;
     if (lineno > state.line_count) { lineno = state.line_count; }
     intstr = str_from_uint(lineno);
     offset += write_string(offset, intstr, 5);
@@ -144,17 +162,21 @@ void FC_SAMS(1,screen_scroll_to(int lineno)) {
 }
 
 void FC_SAMS(1,screen_redraw()) {
+  int width = state.screen_width;
   int limit = state.line_count - state.line_offset;
-  limit = limit < 28 ? limit : 28;
+  limit = limit < state.content_rows ? limit : state.content_rows;
   int i = 0;
-  int vdp_line_offset = 80;
+  int vdp_line_offset = width;
   unsigned char color = GRAY_ON_BLACK;
   while(i < limit) {
     struct Line* line = page_get_line(i + state.line_offset + 1);
     if (line->type == LINE_TYPE_LINK_CONT) {
       // use same color as previous link line
-      vdp_memcpy(imageAddr + vdp_line_offset, line->data, 80);
-      vdp_memset(colorAddr + vdp_line_offset, color, 80);
+      int len = line->length;
+      if (len > width) len = width;
+      vdp_memcpy(imageAddr + vdp_line_offset, line->data, len);
+      vdp_memset(imageAddr + vdp_line_offset + len, ' ', width - len);
+      if (state.has_color) vdp_memset(colorAddr + vdp_line_offset, color, width);
     } else if (line->type == LINE_TYPE_LINK) {
       int len = 0;
       char* url = link_url_scheme(line->data, &len);
@@ -167,9 +189,10 @@ void FC_SAMS(1,screen_redraw()) {
 	color = BROWN_ON_BLACK;
       }
       char* label = link_label(line->data, &len);
+      if (len > width) len = width;
       vdp_memcpy(imageAddr + vdp_line_offset, label, len);
-      vdp_memset(imageAddr + vdp_line_offset + len, ' ', 80 - len);
-      vdp_memset(colorAddr + vdp_line_offset, color, 80);
+      vdp_memset(imageAddr + vdp_line_offset + len, ' ', width - len);
+      if (state.has_color) vdp_memset(colorAddr + vdp_line_offset, color, width);
     } else {
       color = GRAY_ON_BLACK;
       if (line->type == LINE_TYPE_HEADING) {
@@ -177,43 +200,54 @@ void FC_SAMS(1,screen_redraw()) {
       } else if (line->type == LINE_TYPE_LITERAL) {
 	color = WHITE_ON_BLACK;
       }
-      vdp_memcpy(imageAddr + vdp_line_offset, line->data, 80);
-      vdp_memset(colorAddr + vdp_line_offset, color, 80);
+      int len = line->length;
+      if (len > width) len = width;
+      vdp_memcpy(imageAddr + vdp_line_offset, line->data, len);
+      vdp_memset(imageAddr + vdp_line_offset + len, ' ', width - len);
+      if (state.has_color) vdp_memset(colorAddr + vdp_line_offset, color, width);
     }
     i++;
-    vdp_line_offset += 80;
+    vdp_line_offset += width;
   }
 
   // blank remaining lines.
-  for(int i = state.line_count; i < 28; i++) {
-    vdp_memset(imageAddr + ((i+1) * 80), ' ', 80);
-    vdp_memset(colorAddr + ((i+1) * 80), GRAY_ON_BLACK, 80);
+  for(int row = limit; row < state.content_rows; row++) {
+    vdp_memset(imageAddr + ((row+1) * width), ' ', width);
+    if (state.has_color) {
+      vdp_memset(colorAddr + ((row+1) * width), GRAY_ON_BLACK, width);
+    }
   }
 }
 
 void FC_SAMS(1,screen_prompt(char* dst, char* prompt)) {
   mouse_hide();
   term_gotoxy(1, 2);
-  vdp_memset(imageAddr + 80, ' ', 80 * 3);
-  vdp_memset(colorAddr + 80, CBLACK_ON_GREEN, 80 * 3);
-  write_string(80, prompt, 80);
+  vdp_memset(imageAddr + state.screen_width, ' ', state.screen_width * 3);
+  if (state.has_color) {
+    vdp_memset(colorAddr + state.screen_width, CBLACK_ON_GREEN,
+               state.screen_width * 3);
+  }
+  write_string(state.screen_width, prompt, state.screen_width);
   term_gotoxy(1,3);
   term_set_bg_color(COLOR_MEDGREEN);
   term_set_text_color(COLOR_BLACK);
-  term_gets(dst, 79, 1);
+  term_gets(dst, state.screen_width - 1, 1);
   screen_redraw();
   mouse_show(&md);
 }
 
 void FC_SAMS(1,screen_menu()) {
+  int width = state.screen_width;
   for(int i=1; i < 6; i++) {
-    vdp_memset(imageAddr + (i*80) + XMENU, ' ', 11);
-    vdp_memset(colorAddr + (i*80) + XMENU, CBLACK_ON_GREEN, 11);
+    vdp_memset(imageAddr + (i*width) + state.xmenu, ' ', 11);
+    if (state.has_color) {
+      vdp_memset(colorAddr + (i*width) + state.xmenu, CBLACK_ON_GREEN, 11);
+    }
   }
-  int mAddr = imageAddr + 80 + XMENU + 1;
+  int mAddr = imageAddr + width + state.xmenu + 1;
   vdp_memcpy(mAddr, "Address", 7);
-  vdp_memcpy(mAddr + (1*80), "Bookmarks", 9);
-  vdp_memcpy(mAddr + (2*80), "+Bookmark", 9);
-  vdp_memcpy(mAddr + (3*80), "History", 7);
-  vdp_memcpy(mAddr + (4*80), "About", 5);
+  vdp_memcpy(mAddr + (1*width), "Bookmarks", 9);
+  vdp_memcpy(mAddr + (2*width), "+Bookmark", 9);
+  vdp_memcpy(mAddr + (3*width), "History", 7);
+  vdp_memcpy(mAddr + (4*width), "About", 5);
 }

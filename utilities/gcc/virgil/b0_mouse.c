@@ -23,11 +23,26 @@ void FC_SAMS(0,init_mouse()) {
 }
 
 static int mouse_line() {
+  /* The sprite is half height in the 48/60-row modes, so a text row remains
+     8 sprite units in every mode. */
   return (md.pointery / 8) + 1;
 }
 
 static int mouse_column() {
-  return ((md.pointerx - 8) / 3) + 1;
+  int cw = 240 / state.screen_width;
+  return ((md.pointerx - 8) / cw) + 1;
+}
+
+static int mouse_zone1() {
+  return 2 + state.content_rows / 4;
+}
+
+static int mouse_zone2() {
+  return 2 + (state.content_rows * 2) / 4;
+}
+
+static int mouse_zone3() {
+  return 2 + (state.content_rows * 3) / 4;
 }
 
 int FC_SAMS(0,update_mouse()) {
@@ -42,12 +57,12 @@ int FC_SAMS(0,update_mouse()) {
   }
 
   int line = mouse_line();
-  if (line > 1 && mouse_column() > 70) {
-    if (line < 8) {
+  if (line > 1 && mouse_column() > state.screen_width - 10) {
+    if (line < mouse_zone1()) {
       mouse_set_pointer(MP_PAGE_UP);
-    } else if (line < 16) {
+    } else if (line < mouse_zone2()) {
       mouse_set_pointer(MP_SCROLL_UP);
-    } else if (line < 24) {
+    } else if (line < mouse_zone3()) {
       mouse_set_pointer(MP_SCROLL_DOWN);
     } else {
       mouse_set_pointer(MP_PAGE_DOWN);
@@ -65,10 +80,10 @@ void FC_SAMS(0,handle_mouse_click()) {
   int line = mouse_line();
   int col = mouse_column();
   if (line == 1) {
-    if (col >= XQUIT && col < (XQUIT + 6)) { // quit button
+    if (col >= state.xquit && col < (state.xquit + 6)) { // quit button
       state.cmd = CMD_QUIT;
       return;
-    } else if (col >= XSTOP && col < XSTOP + 6) {
+    } else if (col >= state.xstop && col < state.xstop + 6) {
       if (state.cmd == CMD_READPAGE) {
 	// stop button
 	state.cmd = CMD_STOP;
@@ -77,7 +92,7 @@ void FC_SAMS(0,handle_mouse_click()) {
 	on_back();
       }
       return;
-    } else if (col >= XMENU && col < XMENU + 5) {
+    } else if (col >= state.xmenu && col < state.xmenu + 5) {
       if (!state.menu_open) {
         on_menu();
         return;
@@ -85,7 +100,7 @@ void FC_SAMS(0,handle_mouse_click()) {
     }
   } else {
     if (state.menu_open) {  
-      if (col >= XMENU && col <= XMENU + 11 && line <= 6) {
+      if (col >= state.xmenu && col <= state.xmenu + 11 && line <= 6) {
 	screen_redraw();
 	if (line == 2) {
 	  on_address();
@@ -107,12 +122,12 @@ void FC_SAMS(0,handle_mouse_click()) {
       }
     } else {
       int redraw = 0;
-      if (col > 70) {
-	if (line < 8) {
+      if (col > state.screen_width - 10) {
+	if (line < mouse_zone1()) {
 	  redraw = on_page_up();
-	} else if (line < 16) {
+	} else if (line < mouse_zone2()) {
 	  redraw = on_key_up();
-	} else if (line < 24) {
+	} else if (line < mouse_zone3()) {
 	  redraw = on_key_down();
 	} else {
 	  redraw = on_page_down();
@@ -124,6 +139,10 @@ void FC_SAMS(0,handle_mouse_click()) {
       }
     }
   } 
+
+  if (line >= state.screen_height) {
+    return;
+  }
 
   // page is draw one line down, so decrement for that.
   int line_id = line - 1 + state.line_offset;

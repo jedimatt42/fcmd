@@ -104,13 +104,18 @@ struct SystemInformation {
   struct DeviceServiceRoutine* currentDsr;
   const char* currentPath;
   unsigned int vdp_io_buf;
+  int vdp_type; // VDP_F18A, VDP_PICO9918, etc.
 };
 
 // Values for vdp_type in GfxInformation
 #define VDP_F18A 0xF18A
+#define VDP_PICO9918 0xF198
 #define VDP_9938 0x9938
 #define VDP_9958 0x9958
 #define VDP_9918 0x9918
+
+// PICO9918 reports its own type but is F18A-compatible.
+#define VDP_IS_F18A(t) ((t) == VDP_F18A || (t) == VDP_PICO9918)
 
 // Screen mode constants for vdp_screenmode
 // GRAPHICS: 32x24, 2 colors per 8 chars, sprites.
@@ -131,6 +136,16 @@ struct SystemInformation {
 //   SIT >0000(2400B) | SprAttr >0A00(128B) | Pattern >1000(2048B)
 //   Color-attrib >1800(2400B, one byte per screen pos)
 #define VDP_SCREENMODE_TEXT80X30   3
+
+// TEXT80X48: 80x48, per-char colors, sprites. PICO9918 only.
+//   SIT >0000(3840B) | SprAttr >0F00(128B) | Pattern >1000(2048B)
+//   Color-attrib >1800(3840B, one byte per screen pos)
+#define VDP_SCREENMODE_TEXT80X48   4
+
+// TEXT80X60: 80x60, per-char colors, sprites. PICO9918 only.
+//   SIT >0000(4800B) | SprAttr >1300(128B)
+//   Color-attrib >1380(4800B, one byte per screen pos) | Pattern >2800(2048B)
+#define VDP_SCREENMODE_TEXT80X60   5
 
 // Color attribute values
 #define COLOR_TRANS 0x00

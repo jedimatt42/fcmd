@@ -98,14 +98,29 @@ int gfx_screen(int mode, int sprite_mode, int flags) {
 
 int gfx_get_info(struct GfxInformation* info) {
     if (!info) return GFX_ERR_INVALID;
+    /*
+     * The table addresses and the screen size are live VDP state, not a
+     * property of the last gfx_screen() call. ForceCommand's 'height' command
+     * (and setupScreen) can change the text layout without going through
+     * gfx_screen(), so the cached addresses from the first gfx_get_info() go
+     * stale. In 80x48, for example, the colour table moves from >1380 to
+     * >1800; a program that still wrote attributes at the 80x60 address would
+     * overwrite the character generator at >1000. Always report the live
+     * tables and size.
+     */
+    gfx_info.width = displayWidth;
+    gfx_info.height = displayHeight;
+    gfx_info.image_addr = gImage;
+    gfx_info.pattern_addr = gPattern;
+    gfx_info.color_addr = gColor;
+    gfx_info.sprite_addr = gSprite;
+    gfx_info.sprite_pattern_addr = gSpritePat;
     if (gfx_info.mode < 0) {
-        gfx_info.vdp_type = vdp_type;
+        gfx_info.vdp_type = vdp_info_type();
         gfx_info.isPal = pal;
         gfx_info.mode = displayWidth == 40 ? GFX_MODE_TEXT40 :
                         (displayHeight == 30 ? GFX_MODE_F18A_TEXT80X30 :
                          GFX_MODE_TEXT80);
-        gfx_info.width = displayWidth;
-        gfx_info.height = displayHeight;
         gfx_info.physical_width = displayWidth;
         gfx_info.physical_height = displayHeight;
         gfx_info.colors = 16;
@@ -120,14 +135,9 @@ int gfx_get_info(struct GfxInformation* info) {
         if (vdp_type == VDP_F18A) gfx_info.capabilities |= GFX_CAP_PALETTE;
         gfx_info.sprite_count = (gfx_info.capabilities & GFX_CAP_SPRITES) ? 32 : 0;
         gfx_info.page_count = 1;
-        gfx_info.image_addr = gImage;
-        gfx_info.pattern_addr = gPattern;
-        gfx_info.color_addr = gColor;
-        gfx_info.sprite_addr = gSprite;
-        gfx_info.sprite_pattern_addr = gSpritePat;
     }
     *info = gfx_info;
-    info->vdp_type = vdp_type;
+    info->vdp_type = vdp_info_type();
     info->isPal = pal;
     return GFX_OK;
 }

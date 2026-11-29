@@ -9,7 +9,33 @@
 #include "detect_vdp.h"
 #include "terminal.h"
 
-#define SUPPORT_MOUSE (vdp_type == VDP_F18A && displayWidth == 80 && displayHeight == 30)
+#define SUPPORT_MOUSE (VDP_IS_F18A(vdp_type) && \
+                       (nTextFlags & (TEXT_WIDTH_40 | TEXT_WIDTH_80)))
+
+/* Sprite Y coordinate range used for the pointer bounds. */
+#define MOUSE_MAX_Y ((displayHeight == 24 || displayHeight == 48) ? 190 : 238)
+#define MOUSE_CENTER_Y ((displayHeight == 24 || displayHeight == 48) ? 96 : 120)
+
+/* Text modes without a separate sprite pattern table share the font patterns.
+   Use control-character patterns that are not used for blank padding, tabs, or
+   visible text; character 0 is used as blank padding and 0x09 is tab. */
+static int mouse_pattern_base(void) {
+  return (gSpritePat == gPattern) ? 0x10 : 0x60;
+}
+
+static void mouse_set_text_tables(void) {
+  if (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) {
+    return;
+  }
+  if (nTextFlags & TEXT_WIDTH_40) {
+    gSprite = 0x1000;
+  } else {
+    gSprite = 0x0A00;
+  }
+  gSpritePat = 0x1800;
+  VDP_SET_REGISTER(VDP_REG_SAL, gSprite >> 7);
+  VDP_SET_REGISTER(VDP_REG_SDT, gSpritePat >> 11);
+}
 
 extern char gfx_ptr_normal_black[32];
 extern char gfx_ptr_normal_white[32];
@@ -69,19 +95,22 @@ void mouse_set_pointer(int p) {
       white = gfx_ptr_normal_white;
       break;
   }
-  vdpmemcpy(gSpritePat + (8*0x60), black, 32);
-  vdpmemcpy(gSpritePat + 32 + (8*0x60), white, 32);
+  int base = mouse_pattern_base();
+  vdpmemcpy(gSpritePat + (8*base), black, 32);
+  vdpmemcpy(gSpritePat + 32 + (8*base), white, 32);
 }
 
 void mouse_show(struct MouseData* mouseData) {
   if (SUPPORT_MOUSE) {
+    mouse_set_text_tables();
     mouseData->pointerx = 256/2;
-    mouseData->pointery = 192/2;
+    mouseData->pointery = MOUSE_CENTER_Y;
 
     mouse_set_pointer(MP_NORMAL);
 
-    sprite(0, 0x60, COLOR_BLACK, mouseData->pointery, mouseData->pointerx);
-    sprite(1, 0x64, COLOR_WHITE, mouseData->pointery, mouseData->pointerx);
+    int base = mouse_pattern_base();
+    sprite(0, base, COLOR_BLACK, mouseData->pointery, mouseData->pointerx);
+    sprite(1, base + 4, COLOR_WHITE, mouseData->pointery, mouseData->pointerx);
     VDP_SET_REGISTER(0x33, 2);
   }
 }
@@ -104,8 +133,8 @@ void mouse_move(struct MouseData* mouseData) {
     }
     if (mouseData->pointery < 0) {
       mouseData->pointery = 0;
-    } else if (mouseData->pointery > 238) {
-      mouseData->pointery = 238;
+    } else if (mouseData->pointery > MOUSE_MAX_Y) {
+      mouseData->pointery = MOUSE_MAX_Y;
     }
     sprite_loc(0, mouseData->pointery, mouseData->pointerx);
     sprite_loc(1, mouseData->pointery, mouseData->pointerx);

@@ -56,7 +56,7 @@ int moreHelp2(char* tok) {
       "f18a [lock]\n\n"
       "With no option, switch to the F18A personality and initialize 80x24 "
       "text mode with per-character color attributes. Use 'height 30' for "
-      "80x30.\n\n"
+      "80x30, or 'height 48'/'height 60' on a PICO9918.\n\n"
       "lock - lock the F18A, initialize all standard 9918 registers, and switch "
       "to 40-column text mode.\n\n"
       "ForceCommand does not probe for an F18A when a V9938 or V9958 is detected, "

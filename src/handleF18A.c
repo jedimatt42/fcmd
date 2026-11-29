@@ -13,7 +13,8 @@
 
 /*
  * Explicitly switch to the F18A personality and select its 80x24 attribute
- * text mode. Use 'height 30' afterwards for T80x30 when desired.
+ * text mode. Use 'height 30' afterwards for T80x30 when desired, or
+ * 'height 48'/'height 60' on a PICO9918.
  *
  * 'f18a lock' instead leaves the F18A locked, initializes all standard 9918
  * registers, and selects 40-column text mode.
@@ -44,6 +45,9 @@ int handleF18A() {
       return 1;
     }
     vdp_type = VDP_F18A;
+    // isF18A leaves the F18A unlocked, so the extended status register used
+    // for PICO9918 detection is readable here.
+    vdp_pico9918 = bk_isPico9918();
   }
 
   if (lock) {

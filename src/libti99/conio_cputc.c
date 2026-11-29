@@ -42,7 +42,7 @@ void cputc(int ch) {
       break;
 
     case '\f':  // form feed (clear screen)
-      clrscr();
+      bk_clrscr();
       break;
 
     case '\n':  // newline - next row and return to 0

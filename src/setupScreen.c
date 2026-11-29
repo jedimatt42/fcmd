@@ -42,9 +42,9 @@ static void setupText40(int height) {
 
 static void setupText80(int height) {
   if (vdp_type == VDP_F18A) {
-    if (height == 30) {
-      set_text80_color(30);
-      displayHeight = 30;
+    if (height == 30 || height == 48 || height == 60) {
+      set_text80_color(height);
+      displayHeight = height;
     } else {
       set_text80_color(24);
       displayHeight = 24;
@@ -78,7 +78,7 @@ void setupScreenEx(int width, int height) {
     // TODO load ea copyright and cursor
     // set colors
     vdpmemset(0x0380, 0x13, 32);
-    clrscr();
+    bk_clrscr();
     charset();
     return;
   }
@@ -103,7 +103,7 @@ void setupScreenEx(int width, int height) {
     VDP_SET_REGISTER(VDP_REG_COL, foreground << 4 | background);
   }
 
-  clrscr();
+  bk_clrscr();
   gotoxy(0,nTitleLine);
   if (bk_load_font()) {
     // if font file fails to load, then use ROM font

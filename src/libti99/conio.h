@@ -15,6 +15,10 @@
 #include "vdp.h"
 #include <stdarg.h>
 
+#ifdef MYBANK
+#include "banking.h"
+#endif
+
 // get a VRAM address based on the screen mode we're in
 extern int conio_x,conio_y;
 unsigned int vdp_cursor_addr();
@@ -38,6 +42,10 @@ void cclearxy(int col, int row, int v);
 
 // clear the screen
 void clrscr();
+#ifdef MYBANK
+DECLARE_BANKED_VOID(clrscr, BANK(9), bk_clrscr, (), ())
+DECLARE_BANKED(vdp_cursor_addr, BANK(8), unsigned int, bk_vdp_cursor_addr, (), ())
+#endif
 
 // print a char (with control characters)
 void cputc(int ch);

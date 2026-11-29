@@ -13,6 +13,8 @@ The API must work with the VDP capabilities detected by ForceCommand:
 - Yamaha V9938, identified as `VDP_9938`
 - Yamaha V9958, identified as `VDP_9958`
 - F18A, identified as `VDP_F18A`
+- PICO9918, identified as `VDP_PICO9918`; it is F18A-compatible, so
+  `VDP_IS_F18A(type)` is true for both
 
 F18A bitmap-layer and GPU-specific graphics are deliberately not part of this
 API version. They are reserved for a follow-up project.
@@ -157,6 +159,10 @@ implemented by the V9958 command engine or by a TMS9918A software routine.
 ## Public Structures
 
 The following structures are part of the public SDK header.
+
+`GfxInformation.vdp_type` and `SystemInformation.vdp_type` report
+`VDP_PICO9918` when the detected F18A personality is a PICO9918; otherwise they
+report the normal detected type.
 
 ```c
 struct GfxInformation {

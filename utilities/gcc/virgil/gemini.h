@@ -18,6 +18,13 @@ struct State {
   volatile int builtin;
   volatile int error_ticks;
   volatile int history_count;
+  volatile int screen_width;
+  volatile int screen_height;
+  volatile int content_rows;
+  volatile int has_color;
+  volatile int xmenu;
+  volatile int xstop;
+  volatile int xquit;
   int max_page;
   char lasturl[256];
   char newurl[256];

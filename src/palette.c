@@ -1,5 +1,5 @@
 #include "banks.h"
-#define MYBANK BANK(7)
+#define MYBANK BANK(9)
 
 #include "palette.h"
 #include <vdp.h>

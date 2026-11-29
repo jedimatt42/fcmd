@@ -76,8 +76,8 @@ and a list of ~20 items. 4 KB is generous.
 | Query               | Underlying global       | Returns                     |
 |---------------------|-------------------------|-----------------------------|
 | `tui_screen_width`  | `displayWidth`          | 32, 40, or 80               |
-| `tui_screen_height` | `displayHeight`         | 24, 26, or 30              |
-| `tui_has_color`     | `nTextFlags & 0x8000`   | 1 on F18A 80×30, 0 otherwise |
+| `tui_screen_height` | `displayHeight`         | 24, 26, 30, 48, or 60      |
+| `tui_has_color`     | `nTextFlags & 0x8000`   | 1 on F18A 80×30 and PICO9918 80×48/60, 0 otherwise |
 
 - **32×24 Graphics mode**: borders use line-draw chars; color is global (2-color
   per 8-char block, no per-char attributes).
@@ -85,6 +85,8 @@ and a list of ~20 items. 4 KB is generous.
 - **80×24/26 Text80 mode**: full box rendering; 2-color global.
 - **80×30 Text80×30 (F18A)**: full box rendering; per-character color via
   `gColor` attribute table.
+- **80×48/80×60 (PICO9918)**: same as 80×30 with a taller `gColor` table and
+  CPU scrolling.
 
 The `tui_set_color` call sets `conio_scrnCol`. On F18A modes the attribute is
 written per-character; on other modes it is stored but has no visible effect
@@ -403,13 +405,14 @@ tui_mouse_disable();
 ```
 
 The pointer itself is the TIPI mouse (`mouse_show` / `mouse_hide`, bank 7).
-Mouse is only available on F18A hardware in 80x30 mode; on other display types
-`tui_mouse_enable` returns 0 and `tui_get_event` never produces mouse events.
+Mouse is available in every F18A/PICO9918 text mode, including 40- and
+80-column modes and the 24/30/48/60-row layouts. On other display types or in
+graphics modes `tui_mouse_enable` returns 0 and `tui_get_event` never produces
+mouse events.
 
 Pointer pixel coordinates are converted to character cells using the current
-screen size (cells are `240 / displayWidth` pixels wide and
-`240 / displayHeight` pixels high, with the text area starting 8 pixels from the
-left).
+screen size (cells are `240 / displayWidth` pixels wide and 8 sprite lines high
+in every text mode; the text area starts 8 pixels from the left).
 
 Click handling traverses windows from the top of the stack down, and widgets in
 draw order within a window, so the topmost widget under the pointer wins:

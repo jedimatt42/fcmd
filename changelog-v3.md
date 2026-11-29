@@ -104,10 +104,21 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     unlocks an F18A.
   - `f18a` now selects 80x24 text with per-character color attributes instead
     of automatically selecting 80x30.
-  - Added `height <24|26|30>`:
+  - Added `height <24|26|30|48|60>`:
     - 24 is available on all supported modes.
     - 26 is available on 9938/9958 displays, including 40-column mode.
     - 30 is available on F18A displays, including 40-column mode.
+    - 48 and 60 are available in 80-column mode on a PICO9918.
+  - A detected PICO9918 is reported as `VDP_PICO9918` by `gfx_get_info` and
+    `sys_info`, and `SYSINFO` displays `PICO9918`. `VDP_IS_F18A()` matches both
+    F18A and PICO9918.
+  - All text modes use the F18A/PICO9918 GPU BLKCPY scroll when available.
+  - `gfx_get_info` now reports the live name, pattern, colour and sprite table
+    addresses and the current screen size. Previously it cached the tables of
+    the mode in which it was first called, so an application that queried the
+    display before a `height` change kept writing tiles and attributes at the
+    old mode's addresses; changing from 80x60 to 80x48 made those writes land in
+    the character generator.
     - `height 30` is allowed on the CaDD hybrid even though current CaDD
       firmware does not display T80x30 correctly; `height 24` recovers.
   - V9938/V9958 palette writes use the palette data port at `>8C04`.
@@ -306,6 +317,10 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     `mouse_show`, and `mouse_hide`; `mouse_set_pointer` is new.
   - Pointer styles for normal, busy, scroll, and page actions.
   - Button bits are masked to `MB_LEFT`/`MB_RIGHT`/`MB_MID`.
+  - The pointer works in every F18A/PICO9918 text mode, including 40-column,
+    80x24/30, and the PICO9918 80x48/60 layouts.
+  - In 48/60-row modes the pointer uses unused control-character patterns so
+    it does not corrupt the blank-padding glyph.
 - **SAMS**
   - Added `sams_read_page` so programs can save/restore a mapped page when
     mixing direct SAMS page use with the heap.
@@ -324,6 +339,9 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
   - Added `tui_mouse_enable` and `tui_mouse_disable`.
   - Dialog helpers enable/disable the mouse automatically; applications using
     their own event loop can enable it explicitly.
+- **VIRGIL99**
+  - The browser now uses the active screen height instead of assuming 80x30.
+  - It requires an 80-column text mode and refuses to start in 40-column modes.
 
 ### Smaller API changes
 

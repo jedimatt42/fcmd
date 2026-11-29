@@ -139,8 +139,8 @@ void FC_SAMS(1,page_from_buf(char* buf, int len)) {
     }
 
     // if newline, then fill current line with blank, and add a line.
-    if (buf[i] == 10 || last_line->length == 80) {
-      for(int x = last_line->length; x < 80; x++) {
+    if (buf[i] == 10 || last_line->length == state.screen_width) {
+      for(int x = last_line->length; x < state.screen_width; x++) {
 	last_line->data[x] = 0;
       }
       // erase CR if it was (likely) CRLF

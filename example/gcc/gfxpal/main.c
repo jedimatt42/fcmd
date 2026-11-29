@@ -48,7 +48,7 @@ int main(char* args) {
     FC_CHECK_EQ(gfx_get_info(&info), GFX_OK);
     vdp = info.vdp_type;
 
-    if (vdp != VDP_F18A) {
+    if (!VDP_IS_F18A(vdp)) {
         FC_CHECK_EQ(gfx_palette_set(0, 0, 0, 0), GFX_ERR_UNSUPPORTED);
         FC_CHECK_EQ(gfx_palette_set(8, 15, 0, 0), GFX_ERR_UNSUPPORTED);
         FC_CHECK_EQ(gfx_palette_set(-1, 16, 16, 16), GFX_ERR_UNSUPPORTED);

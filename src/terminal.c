@@ -184,7 +184,7 @@ void term_cls() {
     conio_y = nTitleLine;
     return;
   }
-  clrscr();
+  bk_clrscr();
   tgotoxy(0, 0);
 }
 
@@ -225,7 +225,7 @@ void eraseDisplay(int opt) {
       break;
     case 3: // TODO: if we add scroll back buffer, 3 should clear that too.
     case 2: // clear full screen, return to top
-      clrscr();
+      bk_clrscr();
       tgotoxy(0,0);
       break;
   }

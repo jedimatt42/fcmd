@@ -201,7 +201,6 @@ void set_text80_height(int height);
 // Use term_set_bg_color and term_set_text_color functions from conio to change colors.
 // Return: returns a value to be written to VDP_REG_MODE1 (and VDP_REG1_KSCAN_MIRROR if you use term_kscan())
 // The screen is blanked until you do this write, to allow you time to set it up
-int set_text80x30_color_raw();
 int set_text80_color_raw(int height);
 // this version enables the screen and sets the KSCAN copy for you
 void set_text80x30_color();
@@ -332,6 +331,8 @@ extern int nTitleLine;
 #define TEXT_HEIGHT_24           0x0080
 #define TEXT_HEIGHT_30           0x0040
 #define TEXT_HEIGHT_26           0x0020
+#define TEXT_HEIGHT_48           0x0010
+#define TEXT_HEIGHT_60           0x0008
 
 extern unsigned char gSaveIntCnt;	// console interrupt count byte
 
@@ -343,6 +344,8 @@ extern const unsigned int byte2hex[256];
 #define VDP_SCREENMODE_TEXT        1
 #define VDP_SCREENMODE_TEXT80      2
 #define VDP_SCREENMODE_TEXT80X30   3
+#define VDP_SCREENMODE_TEXT80X48   4
+#define VDP_SCREENMODE_TEXT80X60   5
 
 // f18a specific utility
 // enable extended f18a VDP functions

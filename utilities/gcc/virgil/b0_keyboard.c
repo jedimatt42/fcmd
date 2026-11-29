@@ -19,7 +19,7 @@ int FC_SAMS(0,read_keyboard()) {
 }
 
 int FC_SAMS(0,on_key_down()) {
-  if (state.line_count - state.line_offset > 28) {
+  if (state.line_count - state.line_offset > state.content_rows) {
     state.line_offset++;
     return 1;
   }
@@ -35,10 +35,10 @@ int FC_SAMS(0,on_key_up()) {
 }
 
 int FC_SAMS(0,on_page_down()) {
-  if (state.line_count - state.line_offset > 28) {
-    state.line_offset += 28;
-    if (state.line_count - state.line_offset < 28) {
-      state.line_offset = state.line_count - 28;
+  if (state.line_count - state.line_offset > state.content_rows) {
+    state.line_offset += state.content_rows;
+    if (state.line_count - state.line_offset < state.content_rows) {
+      state.line_offset = state.line_count - state.content_rows;
     }
     return 1;
   }
@@ -47,7 +47,7 @@ int FC_SAMS(0,on_page_down()) {
 
 int FC_SAMS(0,on_page_up()) {
   if (state.line_offset > 0) {
-    state.line_offset -= 28;
+    state.line_offset -= state.content_rows;
     if (state.line_offset < 0) {
       state.line_offset = 0;
     }

@@ -8,15 +8,16 @@
 #include "kscan.h"
 #include "detect_vdp.h"
 
-/* The TIPI mouse sprite uses the F18A 256x192 coordinate space. A character
-   cell is (240 / displayWidth) x (240 / displayHeight) pixels; the text area
-   starts 8 pixels in from the left. */
+/* The TIPI mouse sprite uses the F18A/PICO9918 sprite coordinate space. A
+   character cell is (240 / displayWidth) wide and 8 sprite lines tall in both
+   the 24/30-row and half-height 48/60-row modes. The text area starts 8 pixels
+   in from the left. */
 #define TUI_MOUSE_X0 8
 
 static int tui_mouse_available(void) {
-    /* Mirrors SUPPORT_MOUSE in tipi_mouse.c: the pointer is F18A 80x30 only. */
-    return (vdp_type == VDP_F18A && displayWidth == 80 &&
-            displayHeight == 30) ? 1 : 0;
+    /* Mirrors SUPPORT_MOUSE in tipi_mouse.c. */
+    return (VDP_IS_F18A(vdp_type) &&
+            (nTextFlags & (TEXT_WIDTH_40 | TEXT_WIDTH_80))) ? 1 : 0;
 }
 
 static void tui_mouse_cell(int* col, int* row);
@@ -54,9 +55,8 @@ void tui_mouse_disable(void) {
 /* Translate the sprite position into a character cell. */
 static void tui_mouse_cell(int* col, int* row) {
     int cw = 240 / (int)displayWidth;
-    int rh = 240 / (int)displayHeight;
     int c = (tui_ctx->mouse.pointerx - TUI_MOUSE_X0) / cw;
-    int r = tui_ctx->mouse.pointery / rh;
+    int r = tui_ctx->mouse.pointery / 8;
     if (c < 0) c = 0;
     if (c >= (int)displayWidth) c = (int)displayWidth - 1;
     if (r < 0) r = 0;
