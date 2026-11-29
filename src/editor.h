@@ -41,6 +41,8 @@ struct EditBuffer {
   int offset_x;
   int offset_y;
   int lineCount;
+  int insert_mode;
+  char name[81];
   struct Line lines[];
 };
 

@@ -130,7 +130,7 @@ endif
 
 CFLAGS += -DCONSOLE_ROM=$(CONSOLE_ROM) -DBASE_ADDR=$(BASE_ADDR) -DBASE_HEX_STR=$(BASE_HEX_STR) -DBASE_80_HEX_STR=$(BASE_80_HEX_STR)
 
-BANKBINS:=$(shell seq -s ' ' -f "$(BUILD_DIR)/bank%1g.page" 0 15)
+BANKBINS:=$(shell seq -s ' ' -f "$(BUILD_DIR)/bank%1g.page" 0 31)
 
 LDFLAGS=\
   --script=$(BUILD_DIR)/linkfile
@@ -193,7 +193,7 @@ $(BUILD_DIR)/bank%.page: $(BUILD_DIR)/$(FNAME).elf $(HEADBIN)
 ifeq ($(CONSOLE_ROM),1)
 $(FINAL_BIN): $(BANKBINS) 994a_rom/994a_rom_8k.bin
 	cat $(BANKBINS) > $@
-	dd if=/dev/zero bs=1 count=$$((512*1024 - 128*1024 - 8192)) >> $@ 2>/dev/null
+	dd if=/dev/zero bs=1 count=$$((512*1024 - 256*1024 - 8192)) >> $@ 2>/dev/null
 	cat 994a_rom/994a_rom_8k.bin >> $@
 
 # Assembled GPL power-up routine for the patched GROM 1

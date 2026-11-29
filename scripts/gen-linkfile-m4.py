@@ -16,6 +16,9 @@ TEMPLATE = 'linkfile.m4.in'
 
 MYBANK_RE = re.compile(r'#define\s+MYBANK\s+BANK\s*\(\s*(\d+)\s*\)')
 
+# Must match TOP_BANK in linkfile.m4.in and the BANKBINS range in the Makefile.
+BANK_COUNT = 32
+
 EXPLICIT_ASM = {
     'header_cart.asm', 'header_console.asm',
     'trampoline.asm', 'trampoline_alt.asm',
@@ -50,7 +53,7 @@ def get_bank(name, source_path):
 
 
 def scan_sources():
-    banks = {i: [] for i in range(16)}
+    banks = {i: [] for i in range(BANK_COUNT)}
 
     for basedir in (SRC_DIR, LIBTI99_DIR):
         if not os.path.isdir(basedir):
@@ -78,10 +81,8 @@ def scan_sources():
 
 def generate_bank_sections(banks):
     sections = []
-    for i in range(16):
+    for i in range(BANK_COUNT):
         objs = banks.get(i, [])
-        if not objs:
-            continue
         lines = [f'    .bank{i} {{']
         for obj in sorted(objs):
             lines.append(f'      OBJDIR/{obj}(.text)')

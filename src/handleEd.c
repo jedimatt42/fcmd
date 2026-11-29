@@ -28,6 +28,8 @@ int commandLineEd(char* cmdline, int limit) {
   EDIT_BUFFER->screen_y = conio_y;
   EDIT_BUFFER->offset_x = 0;
   EDIT_BUFFER->offset_y = 0;
+  EDIT_BUFFER->insert_mode = 1;
+  EDIT_BUFFER->name[0] = 0;
 
   ed_clearBuffer();
 
@@ -71,10 +73,12 @@ int handleEd() {
   EDIT_BUFFER->screen_y = 0;
   EDIT_BUFFER->offset_x = 0;
   EDIT_BUFFER->offset_y = 0;
+  EDIT_BUFFER->insert_mode = 1;
 
   char* dsr_cruhex = bk_uint2hex(dsr->crubase);
   bk_strncpy(devpath, dsr_cruhex, 4);
   devpath[4] = '.';
+  bk_strncpy(EDIT_BUFFER->name, devpath, 80);
 
   int err = 0;
 

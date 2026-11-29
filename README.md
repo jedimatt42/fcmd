@@ -202,7 +202,8 @@ bear -- make
 
 ## Installation on real hardware
 
-The FCMDG.bin and FCMDC.bin go on a FinalGROM99 - or if you know what you are doing, an UberGROM
+The FCMDG.bin and FCMDC.bin go on a FinalGROM99 - or if you know what you are doing, an UberGROM.
+FCMDC.bin is a 256 KB (32 x 8 KB bank) image; 128 KB-limited flash carts cannot run it.
 
 The FC directory goes on your TIPI as TIPI.FC, preserving its subdirectories:
 
@@ -225,7 +226,7 @@ Add a uniquely numbered `[UserCart` nnn `]` section.
 ```ini
 [UserCart0]
 name=Force Command
-rom0=8|00000|20000|<path-to-your-files>/FCMDC.bin
+rom0=8|00000|40000|<path-to-your-files>/FCMDC.bin
 rom1=G|6000|2000|<path-to-your-files>/FCMDG.bin
 ```
 

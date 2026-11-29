@@ -159,6 +159,15 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
 - Restored `!n` command-history recall in the command-line editor.
 - Fixed history storage for full-width (80 column) command lines by keeping a
   terminating NUL in the editor line buffer.
+- Fixed built-in editor edge cases exposed by the taller PICO9918 modes:
+  Enter in overwrite mode no longer grows the buffer past its line limit, a
+  zero-length file opens with one editable line, joining lines at the top of a
+  scrolled view keeps the cursor on screen, and a file is no longer read one
+  record past the line array before the line limit is reported. Line deletion
+  also stops copying the slot past the end of the buffer and keeps the cursor
+  and viewport on real lines; a real load error now aborts the edit instead of
+  opening a partial file, and the save prompt starts with a cleared filename
+  buffer.
 - Removed the spurious `DEVICE NOT FOUND`/`No parent folder` messages printed
   during ordinary path resolution at boot.
 
@@ -172,6 +181,15 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
 - ROM bank assignment now comes from each source file's `#define MYBANK
   BANK(n)`. `scripts/gen-linkfile-m4.py` generates the linker script, replacing
   the old bank-name convention.
+- The cartridge and console-ROM images now use 32 8 KB banks (256 KB) instead
+  of 16 (128 KB). The FinalGROM99 supports the larger image, and the console
+  ROM bank latch already uses 6-bit bank numbers. Graphics primitives and
+  sprite attribute helpers moved to bank 16; their API bank declarations were
+  updated so the generated API table follows them.
+- The builtin editor now redraws only the edited line while typing, uses the
+  F18A/PICO9918 GPU scroll (with a CPU fallback) for vertical paging, and
+  reserves the bottom screen row for a status line with the filename,
+  line/column, and insert/overwrite mode.
 - New build and packaging scripts:
   - `scripts/gen-linkfile-m4.py` for bank layout.
   - `scripts/makeapi.py` for the API table and SDK header.

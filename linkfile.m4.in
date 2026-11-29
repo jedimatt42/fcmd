@@ -4,7 +4,7 @@ define(`BANKSUMMARIES', `BANKSUMMARY($1) ifelse(eval($1 > $2), 1, `
 define(BANKROMSIZE, SIZEOF(.bank$1) )
 define(`TOTALROMSPACE', `BANKROMSIZE($1) + ifelse(eval($1 > $2), 1, `TOTALROMSPACE(decr($1), $2)', `')')dnl
 
-define(TOP_BANK, 15)
+define(TOP_BANK, 31)
 
 ifdef(`BASE_ADDR', `', `define(`BASE_ADDR', 0x6000)')
 
