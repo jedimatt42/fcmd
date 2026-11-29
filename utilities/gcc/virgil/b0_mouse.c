@@ -23,9 +23,10 @@ void FC_SAMS(0,init_mouse()) {
 }
 
 static int mouse_line() {
-  /* The sprite is half height in the 48/60-row modes, so a text row remains
-     8 sprite units in every mode. */
-  return (md.pointery / 8) + 1;
+  /* The PICO9918 halves sprite Y in the 48/60-row modes, so one text row is
+     four sprite units there; a normal 24/30-row text row is eight. */
+  int rh = (state.screen_height == 48 || state.screen_height == 60) ? 4 : 8;
+  return (md.pointery / rh) + 1;
 }
 
 static int mouse_column() {

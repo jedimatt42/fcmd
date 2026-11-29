@@ -321,6 +321,8 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     80x24/30, and the PICO9918 80x48/60 layouts.
   - In 48/60-row modes the pointer uses unused control-character patterns so
     it does not corrupt the blank-padding glyph.
+  - Pointer-row conversion accounts for the PICO9918's halved sprite Y in the
+    48/60-row modes, so click and hover zones cover the whole screen.
 - **SAMS**
   - Added `sams_read_page` so programs can save/restore a mapped page when
     mixing direct SAMS page use with the heap.

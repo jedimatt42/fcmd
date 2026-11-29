@@ -411,8 +411,9 @@ graphics modes `tui_mouse_enable` returns 0 and `tui_get_event` never produces
 mouse events.
 
 Pointer pixel coordinates are converted to character cells using the current
-screen size (cells are `240 / displayWidth` pixels wide and 8 sprite lines high
-in every text mode; the text area starts 8 pixels from the left).
+screen size (cells are `240 / displayWidth` pixels wide; they are 8 sprite lines
+high in the 24/30-row modes and 4 in the PICO9918 48/60-row modes, where the
+hardware halves sprite Y; the text area starts 8 pixels from the left).
 
 Click handling traverses windows from the top of the stack down, and widgets in
 draw order within a window, so the topmost widget under the pointer wins:
