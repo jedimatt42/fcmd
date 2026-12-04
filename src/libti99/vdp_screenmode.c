@@ -29,11 +29,11 @@ void vdp_screen_mode_changed(int mode) {
 		file_buffer = 0x2A00;
 	} else if (mode == VDP_SCREENMODE_TEXT80X60) {
 		// The PAB uses the gap after the attribute table. Keep the file
-		// buffer below the F18A GPU boot/mailbox area at 0x3E00.
+		// buffer below the F18A GPU staging area at 0x3D00.
 		pab = 0x2640;
 		buffer = 0x3000;
 		file_buffer = 0x3100;
-		file_buffer_size = 0xD00;
+		file_buffer_size = 0xC00;
 	}
 	vdp_screen_mode_changed_ex(mode, pab, buffer, file_buffer, file_buffer_size);
 	if (mode != VDP_SCREENMODE_GRAPHICS) {

@@ -5,8 +5,10 @@ resident preload: 1.C does not provide one, and 1.9's catalog routines are not
 used.
 
 The base image is `src/gpu_base.asm`, a 60-byte data blob copied into GRAM
-after F18A detection and 80x30 mode setup. A 32-byte bootstrap copies the
-image and initializes the GPU stack pointer.
+after F18A detection and text mode setup. A 32-byte bootstrap copies the
+image and initializes the GPU stack pointer. The base image is staged at VRAM
+`>3D00`, clear of the 80x48 and 80x60 filesystem file buffers; the bootstrap
+itself is at `>3E00`.
 
 ## GRAM layout
 
@@ -28,7 +30,8 @@ The base image is uploaded with a VRAM bootstrap at `>3E00`:
 
 1. Unlock the F18A: clear VR57, then write `>1C` twice. Clearing first makes
    the sequence work whether the F18A was locked or already unlocked.
-2. Copy the base image and bootstrap from FCMD ROM to VRAM.
+2. Copy the base image and bootstrap from FCMD ROM to VRAM (`>3D00` and
+   `>3E00` respectively).
 3. Trigger the bootstrap at `>3E00`; it copies the base to GRAM `>4000`, sets
    `R15 = >47FE`, writes `>FF` to `>3F0E`, and idles.
 4. Verify by calling the host BLKCPY entry to copy `>4000-403B` back to VRAM

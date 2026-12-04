@@ -11,7 +11,7 @@
 *   >403C  first free address
 *
 * The same file also carries the tiny bootstrap that copies the base from
-* VRAM >3000 into GRAM >4000 and initializes the GPU stack pointer.
+* VRAM >3D00 into GRAM >4000 and initializes the GPU stack pointer.
 
     DEF gpu_base
     DEF gpu_boot
@@ -23,5 +23,5 @@ gpu_base:
     DATA >16FD,>1003,>DC70,>0602,>16FD,>045B
 
 gpu_boot:
-    DATA >0200,>3000,>0201,>4000,>0202,>001E,>CC70,>0602
+    DATA >0200,>3D00,>0201,>4000,>0202,>001E,>CC70,>0602
     DATA >16FD,>020F,>47FE,>0200,>FF00,>D800,>3F0E,>0340

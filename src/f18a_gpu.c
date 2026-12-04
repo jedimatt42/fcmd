@@ -13,7 +13,9 @@ static unsigned int gpu_free;
 static unsigned int gpu_entry;
 static int gpu_base_ready;
 
-#define GPU_BASE_CHECK_ADDR 0x3000
+// The staging area must not overlap the filesystem buffers: 80x48 uses
+// >2A00-3AFF, 80x60 uses >3100-3CFF, and the bootstrap lives at >3E00.
+#define GPU_BASE_CHECK_ADDR GPU_BASE_STAGE_ADDR
 
 static void gpu_unlock(void) {
     /*
@@ -133,8 +135,9 @@ int f18a_gpu_ready(void) {
     if (vdp_type != VDP_F18A) {
         return GFX_ERR_UNSUPPORTED;
     }
-    if ((nTextFlags & (TEXT_FLAG_IS_F18A | TEXT_HEIGHT_30)) !=
-        (TEXT_FLAG_IS_F18A | TEXT_HEIGHT_30)) {
+    // The GPU base is installed by the F18A text setups, including the
+    // 80x24/30 and PICO9918 80x48/60 position-attribute modes.
+    if (!(nTextFlags & TEXT_FLAG_IS_F18A)) {
         return GFX_ERR_WRONG_MODE;
     }
     if (!gpu_base_ready) {

@@ -5,7 +5,8 @@
 
 /*
  * ForceCommand owns the F18A GPU GRAM. The base image is copied to >4000
- * after F18A detection and 80x30 mode setup.
+ * after F18A detection and text mode setup. It is staged in VRAM at >3D00;
+ * the bootstrap is at >3E00.
  *
  *   >4000  IDLE
  *   >4002  >FC01 magic
@@ -23,6 +24,7 @@
 #define GPU_BLKCPY_CORE   0x4018
 #define GPU_FREE_INIT     0x403C
 #define GPU_BASE_LEN      0x003C
+#define GPU_BASE_STAGE_ADDR 0x3D00
 #define GPU_BOOT_ADDR     0x3E00
 #define GPU_BOOT_LEN      0x0020
 #define GPU_STACK_TOP     0x47FE

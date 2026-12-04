@@ -149,8 +149,11 @@ not support sprites; passing an invalid value remains an error.
 
 `GFX_CAP_F18A_GPU` is reported only in the managed F18A 80x30 text mode and
 means the public `f18a_gpu_copy()`, `f18a_gpu_fill()`, `f18a_gpu_exec()`, and
-`f18a_gpu_call()` functions are available. ForceCommand installs its own base
-image at GRAM `>4000`; see [f18a-gpu.md](f18a-gpu.md).
+`f18a_gpu_call()` functions are available. The same functions also work in the
+F18A/PICO9918 80x24, 80x48, and 80x60 attribute text modes, even though
+`gfx_get_info` currently advertises the capability only for the 80x30 layout.
+ForceCommand installs its own base image at GRAM `>4000`; see
+[f18a-gpu.md](f18a-gpu.md).
 
 Capabilities describe the public behavior, not whether an operation uses a
 software or hardware implementation. For example, `GFX_CAP_LINES` may be
