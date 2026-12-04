@@ -195,7 +195,8 @@ int set_text80_raw_height(int height);
 void set_text80();
 void set_text80_height(int height);
 
-// set_text80_color - sets up 80 column text mode - 80x30 with Position Attributes (F18A only!)
+// set_text80_color - sets up 80 column text mode with position attributes
+// (F18A 80x24/30, PICO9918 80x24/30/48/60)
 // Inputs: none
 // this version enables the screen and sets the KSCAN copy for you
 // Use term_set_bg_color and term_set_text_color functions from conio to change colors.

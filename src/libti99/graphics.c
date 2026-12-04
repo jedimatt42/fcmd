@@ -28,7 +28,10 @@ static const unsigned char gfx_default_palette[32] = {
 
 int gfx_is_text_mode(int mode) {
     return mode == GFX_MODE_TEXT40 || mode == GFX_MODE_TEXT80 ||
-           mode == GFX_MODE_F18A_TEXT80X30;
+           mode == GFX_MODE_F18A_TEXT80X24 ||
+           mode == GFX_MODE_F18A_TEXT80X30 ||
+           mode == GFX_MODE_F18A_TEXT80X48 ||
+           mode == GFX_MODE_F18A_TEXT80X60;
 }
 
 int gfx_is_pixel_mode(int mode) {
@@ -94,52 +97,6 @@ int gfx_screen(int mode, int sprite_mode, int flags) {
     int result = bk_gfx_setup_mode(mode, sprite_mode, flags);
     if (result != GFX_OK) gfx_sprite_mode = previous_sprite_mode;
     return result;
-}
-
-int gfx_get_info(struct GfxInformation* info) {
-    if (!info) return GFX_ERR_INVALID;
-    /*
-     * The table addresses and the screen size are live VDP state, not a
-     * property of the last gfx_screen() call. ForceCommand's 'height' command
-     * (and setupScreen) can change the text layout without going through
-     * gfx_screen(), so the cached addresses from the first gfx_get_info() go
-     * stale. In 80x48, for example, the colour table moves from >1380 to
-     * >1800; a program that still wrote attributes at the 80x60 address would
-     * overwrite the character generator at >1000. Always report the live
-     * tables and size.
-     */
-    gfx_info.width = displayWidth;
-    gfx_info.height = displayHeight;
-    gfx_info.image_addr = gImage;
-    gfx_info.pattern_addr = gPattern;
-    gfx_info.color_addr = gColor;
-    gfx_info.sprite_addr = gSprite;
-    gfx_info.sprite_pattern_addr = gSpritePat;
-    if (gfx_info.mode < 0) {
-        gfx_info.vdp_type = vdp_info_type();
-        gfx_info.isPal = pal;
-        gfx_info.mode = displayWidth == 40 ? GFX_MODE_TEXT40 :
-                        (displayHeight == 30 ? GFX_MODE_F18A_TEXT80X30 :
-                         GFX_MODE_TEXT80);
-        gfx_info.physical_width = displayWidth;
-        gfx_info.physical_height = displayHeight;
-        gfx_info.colors = 16;
-        gfx_info.color_model = displayHeight == 30 ? GFX_COLOR_ATTRIBUTES :
-                               GFX_COLOR_INDEXED;
-        gfx_info.capabilities = GFX_CAP_TEXT;
-        if (displayHeight == 30) {
-            gfx_info.capabilities |= GFX_CAP_ATTRIBUTES | GFX_CAP_TILES |
-                                     GFX_CAP_SPRITES | GFX_CAP_SPRITE_STATUS |
-                                     GFX_CAP_F18A_GPU;
-        }
-        if (vdp_type == VDP_F18A) gfx_info.capabilities |= GFX_CAP_PALETTE;
-        gfx_info.sprite_count = (gfx_info.capabilities & GFX_CAP_SPRITES) ? 32 : 0;
-        gfx_info.page_count = 1;
-    }
-    *info = gfx_info;
-    info->vdp_type = vdp_info_type();
-    info->isPal = pal;
-    return GFX_OK;
 }
 
 int gfx_color_valid(int color) {

@@ -123,6 +123,17 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     display before a `height` change kept writing tiles and attributes at the
     old mode's addresses; changing from 80x60 to 80x48 made those writes land in
     the character generator.
+    - The live mode is re-classified on every call, so `height` changes update
+      `mode`, `color_model`, and capabilities. The F18A/PICO9918 80x24, 80x48,
+      and 80x60 attribute layouts report new mode constants plus
+      `GFX_CAP_ATTRIBUTES`, `GFX_CAP_TILES`, `GFX_CAP_SPRITES`,
+      `GFX_CAP_SPRITE_STATUS`, and `GFX_CAP_F18A_GPU`; 40x30 now reports
+      indexed colour without the attribute/tile/sprite capabilities.
+  - `gfx_tile`, `gfx_pattern_define`, the sprite routines, and sprite status
+    now work in all 80-column F18A/PICO9918 attribute text modes
+    (80x24/30/48/60), not only 80x30. `gfx_sprite_enable` writes
+    `R0x33 = >FF` for these modes; the TIPI pointer uses `2` because it only
+    enables the two sprites it needs.
     - `height 30` is allowed on the CaDD hybrid even though current CaDD
       firmware does not display T80x30 correctly; `height 24` recovers.
   - V9938/V9958 palette writes use the palette data port at `>8C04`.

@@ -1,9 +1,16 @@
 #include "banks.h"
-#define MYBANK BANK(9)
+#define MYBANK BANK(16)
 
 #include "graphics_internal.h"
 
 #define GFX_MAX_SPRITES 32
+
+static int is_text80_attr_mode(int mode) {
+    return mode == GFX_MODE_F18A_TEXT80X24 ||
+           mode == GFX_MODE_F18A_TEXT80X30 ||
+           mode == GFX_MODE_F18A_TEXT80X48 ||
+           mode == GFX_MODE_F18A_TEXT80X60;
+}
 
 static unsigned char vram_read(unsigned int address) {
     gfx_vdp_set_address(address, 0);
@@ -30,9 +37,9 @@ int gfx_tile(int x, int y, int pattern, int color) {
     GFX_VDP_GUARD();
     if (!(gfx_info.capabilities & GFX_CAP_TILES)) return GFX_ERR_WRONG_MODE;
     if (gfx_info.mode != GFX_MODE_GRAPHICS1 &&
-        gfx_info.mode != GFX_MODE_F18A_TEXT80X30) return GFX_ERR_WRONG_MODE;
-    int width = gfx_info.mode == GFX_MODE_GRAPHICS1 ? 32 : 80;
-    int height = gfx_info.mode == GFX_MODE_GRAPHICS1 ? 24 : 30;
+        !is_text80_attr_mode(gfx_info.mode)) return GFX_ERR_WRONG_MODE;
+    int width = gfx_info.mode == GFX_MODE_GRAPHICS1 ? 32 : gfx_info.width;
+    int height = gfx_info.mode == GFX_MODE_GRAPHICS1 ? 24 : gfx_info.height;
     if (x < 0 || y < 0 || x >= width || y >= height || pattern < 0 ||
         pattern >= 256 || !bk_gfx_color_valid(color)) return GFX_ERR_RANGE;
     vram_write(gImage + (unsigned int)y * width + x, (unsigned char)pattern);
@@ -40,7 +47,7 @@ int gfx_tile(int x, int y, int pattern, int color) {
         vram_write(gColor + (pattern >> 3),
                    (unsigned char)((color << 4) | gfx_background));
     } else {
-        vram_write(gColor + (unsigned int)y * 80 + x, (unsigned char)color);
+        vram_write(gColor + (unsigned int)y * width + x, (unsigned char)color);
     }
     return GFX_OK;
 }
@@ -102,7 +109,10 @@ int gfx_sprite_enable(int enabled) {
     GFX_VDP_GUARD();
     if (!(gfx_info.capabilities & GFX_CAP_SPRITES)) return GFX_ERR_WRONG_MODE;
     gfx_sprites_enabled = enabled != 0;
-    if (gfx_info.mode == GFX_MODE_F18A_TEXT80X30) {
+    if (gfx_info.capabilities & GFX_CAP_ATTRIBUTES) {
+        // F18A/PICO9918 position-attribute text modes use VR51 (R0x33).
+        // 0xFF enables all 32 sprites; the TIPI pointer uses 2 because it
+        // only needs two.
         VDP_SET_REGISTER(0x33, gfx_sprites_enabled ? 0xff : 0x00);
     }
     if (!gfx_sprites_enabled) {

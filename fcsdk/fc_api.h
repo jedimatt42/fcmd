@@ -181,6 +181,11 @@ struct SystemInformation {
 #define GFX_MODE_YJK_RGB         11
 #define GFX_MODE_YJK             12
 #define GFX_MODE_F18A_TEXT80X30  13
+/* Reported by gfx_get_info for the shell's 80-column attribute layouts.
+ * Select these with the `height` command; gfx_screen() does not accept them. */
+#define GFX_MODE_F18A_TEXT80X24  14
+#define GFX_MODE_F18A_TEXT80X48  15
+#define GFX_MODE_F18A_TEXT80X60  16
 
 #define GFX_SCREEN_INTERLACED    0x0001
 #define GFX_SCREEN_LOAD_FONT     0x0002  /* GRAPHICS1: load the ROM font into the pattern table */

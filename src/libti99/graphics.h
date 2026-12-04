@@ -19,6 +19,11 @@
 #define GFX_MODE_YJK_RGB         11
 #define GFX_MODE_YJK             12
 #define GFX_MODE_F18A_TEXT80X30  13
+/* Reported by gfx_get_info for the shell's 80-column attribute layouts.
+ * Select these with the `height` command; gfx_screen() does not accept them. */
+#define GFX_MODE_F18A_TEXT80X24  14
+#define GFX_MODE_F18A_TEXT80X48  15
+#define GFX_MODE_F18A_TEXT80X60  16
 
 /* Screen setup flags. */
 #define GFX_SCREEN_INTERLACED    0x0001
@@ -149,7 +154,7 @@ int gfx_sprite_status(struct GfxSpriteStatus* status);
 int gfx_palette_set(int index, int red, int green, int blue);
 
 DECLARE_BANKED(gfx_screen, BANK(14), int, bk_gfx_screen, (int mode, int sprite_mode, int flags), (mode, sprite_mode, flags))
-DECLARE_BANKED(gfx_get_info, BANK(14), int, bk_gfx_get_info, (struct GfxInformation* info), (info))
+DECLARE_BANKED(gfx_get_info, BANK(16), int, bk_gfx_get_info, (struct GfxInformation* info), (info))
 DECLARE_BANKED(gfx_color, BANK(14), int, bk_gfx_color, (int foreground, int background, int border), (foreground, background, border))
 DECLARE_BANKED(gfx_set_page, BANK(14), int, bk_gfx_set_page, (int display_page, int draw_page), (display_page, draw_page))
 DECLARE_BANKED(gfx_set_cursor, BANK(14), int, bk_gfx_set_cursor, (int x, int y), (x, y))
@@ -164,16 +169,16 @@ DECLARE_BANKED(gfx_ellipse, BANK(16), int, bk_gfx_ellipse, (int center_x, int ce
 DECLARE_BANKED(gfx_paint, BANK(16), int, bk_gfx_paint, (int x, int y, int color, int border_color, int op), (x, y, color, border_color, op))
 DECLARE_BANKED(gfx_draw, BANK(6), int, bk_gfx_draw, (const char* commands, int color, int op), (commands, color, op))
 DECLARE_BANKED(gfx_copy, BANK(6), int, bk_gfx_copy, (const struct GfxCopy* args), (args))
-DECLARE_BANKED(gfx_pattern_define, BANK(9), int, bk_gfx_pattern_define, (int pattern, const unsigned char* data, int bytes), (pattern, data, bytes))
-DECLARE_BANKED(gfx_tile, BANK(9), int, bk_gfx_tile, (int x, int y, int pattern, int color), (x, y, pattern, color))
-DECLARE_BANKED(gfx_sprite_pattern, BANK(9), int, bk_gfx_sprite_pattern, (int pattern, const unsigned char* data, int bytes), (pattern, data, bytes))
-DECLARE_BANKED(gfx_sprite, BANK(9), int, bk_gfx_sprite, (int number, int pattern, int color, int x, int y), (number, pattern, color, x, y))
-DECLARE_BANKED(gfx_sprite_loc, BANK(9), int, bk_gfx_sprite_loc, (int number, int x, int y), (number, x, y))
+DECLARE_BANKED(gfx_pattern_define, BANK(16), int, bk_gfx_pattern_define, (int pattern, const unsigned char* data, int bytes), (pattern, data, bytes))
+DECLARE_BANKED(gfx_tile, BANK(16), int, bk_gfx_tile, (int x, int y, int pattern, int color), (x, y, pattern, color))
+DECLARE_BANKED(gfx_sprite_pattern, BANK(16), int, bk_gfx_sprite_pattern, (int pattern, const unsigned char* data, int bytes), (pattern, data, bytes))
+DECLARE_BANKED(gfx_sprite, BANK(16), int, bk_gfx_sprite, (int number, int pattern, int color, int x, int y), (number, pattern, color, x, y))
+DECLARE_BANKED(gfx_sprite_loc, BANK(16), int, bk_gfx_sprite_loc, (int number, int x, int y), (number, x, y))
 DECLARE_BANKED(gfx_sprite_color, BANK(16), int, bk_gfx_sprite_color, (int number, int color), (number, color))
 DECLARE_BANKED(gfx_sprite_pattern_index, BANK(16), int, bk_gfx_sprite_pattern_index, (int number, int pattern), (number, pattern))
-DECLARE_BANKED(gfx_sprite_hide, BANK(9), int, bk_gfx_sprite_hide, (int number), (number))
-DECLARE_BANKED(gfx_sprite_enable, BANK(9), int, bk_gfx_sprite_enable, (int enabled), (enabled))
-DECLARE_BANKED(gfx_sprite_status, BANK(9), int, bk_gfx_sprite_status, (struct GfxSpriteStatus* status), (status))
+DECLARE_BANKED(gfx_sprite_hide, BANK(16), int, bk_gfx_sprite_hide, (int number), (number))
+DECLARE_BANKED(gfx_sprite_enable, BANK(16), int, bk_gfx_sprite_enable, (int enabled), (enabled))
+DECLARE_BANKED(gfx_sprite_status, BANK(16), int, bk_gfx_sprite_status, (struct GfxSpriteStatus* status), (status))
 DECLARE_BANKED(gfx_palette_set, BANK(14), int, bk_gfx_palette_set, (int index, int red, int green, int blue), (index, red, green, blue))
 
 #endif

@@ -78,6 +78,12 @@ named constants.
 
 /* F18A text extension */
 #define GFX_MODE_F18A_TEXT80X30  13
+
+/* Reported by gfx_get_info for the 80-column attribute layouts selected by
+ * the shell's `height` command. gfx_screen() does not accept these. */
+#define GFX_MODE_F18A_TEXT80X24  14
+#define GFX_MODE_F18A_TEXT80X48  15
+#define GFX_MODE_F18A_TEXT80X60  16
 ```
 
 ### Mode Characteristics
@@ -98,6 +104,13 @@ named constants.
 | `GFX_MODE_YJK_RGB` | 256x212 pixels | V9958 YJK/RGB | V9958 | V9958 color graphics |
 | `GFX_MODE_YJK` | 256x212 pixels | V9958 YJK | V9958 | V9958 color graphics |
 | `GFX_MODE_F18A_TEXT80X30` | 80x30 characters | Per-character | F18A | F18A text |
+| `GFX_MODE_F18A_TEXT80X24` | 80x24 characters | Per-character | F18A | F18A text |
+| `GFX_MODE_F18A_TEXT80X48` | 80x48 characters | Per-character | PICO9918 | PICO9918 text |
+| `GFX_MODE_F18A_TEXT80X60` | 80x60 characters | Per-character | PICO9918 | PICO9918 text |
+
+The `GFX_MODE_F18A_TEXT80X24`, `GFX_MODE_F18A_TEXT80X48`, and
+`GFX_MODE_F18A_TEXT80X60` values are report-only: use the shell `height`
+command to select the layout. `gfx_screen()` does not accept them.
 
 `GFX_MODE_GRAPHICS1` is a tile mode, not a pixel framebuffer. Pixel routines
 called in this mode return `GFX_ERR_WRONG_MODE`; use `gfx_pattern_define`,
@@ -147,13 +160,18 @@ not support sprites; passing an invalid value remains an error.
 #define GFX_CAP_F18A_GPU         0x2000
 ```
 
-`GFX_CAP_F18A_GPU` is reported only in the managed F18A 80x30 text mode and
-means the public `f18a_gpu_copy()`, `f18a_gpu_fill()`, `f18a_gpu_exec()`, and
-`f18a_gpu_call()` functions are available. The same functions also work in the
-F18A/PICO9918 80x24, 80x48, and 80x60 attribute text modes, even though
-`gfx_get_info` currently advertises the capability only for the 80x30 layout.
-ForceCommand installs its own base image at GRAM `>4000`; see
-[f18a-gpu.md](f18a-gpu.md).
+`GFX_CAP_F18A_GPU` is reported for the F18A 40x30 layout and the
+F18A/PICO9918 80x24/30/48/60 attribute text modes. It means the public
+`f18a_gpu_copy()`, `f18a_gpu_fill()`, `f18a_gpu_exec()`, and
+`f18a_gpu_call()` functions are available. ForceCommand installs its own base
+image at GRAM `>4000`; see [f18a-gpu.md](f18a-gpu.md).
+
+`GFX_CAP_TILES`, `GFX_CAP_SPRITES`, and `GFX_CAP_SPRITE_STATUS` are reported
+for the per-character 80-column text modes (80x24/30/48/60). `gfx_tile` uses
+the live 80-column name/attribute tables, and `gfx_sprite_enable` writes
+`R0x33 = >FF` for those modes. The 40-column text modes have no per-character
+attribute table and do not initialize sprite tables, so they do not advertise
+these capabilities.
 
 Capabilities describe the public behavior, not whether an operation uses a
 software or hardware implementation. For example, `GFX_CAP_LINES` may be
@@ -444,11 +462,14 @@ int gfx_sprite_status(struct GfxSpriteStatus *status);
 accepts the pattern size required by the active mode.
 
 `gfx_tile` places a pattern at tile coordinates and sets its color where the
-active mode provides per-tile color attributes.
+active mode provides per-tile or per-character color attributes. It works in
+GRAPHICS1 and the per-character 80-column text modes (80x24/30/48/60).
 
 `gfx_sprite_pattern` uploads an 8x8 or 16x16 sprite pattern. `bytes` must match
 the active sprite size and magnification rules. The API does not silently
-truncate pattern data.
+truncate pattern data. In the 80x48/60 layouts the sprite pattern table is
+shared with the character generator, so use pattern indices that are not
+needed for visible text.
 
 `gfx_sprite` sets the complete sprite attribute entry. `gfx_sprite_loc` changes
 only its position, `gfx_sprite_color` changes only its color, and
@@ -483,8 +504,9 @@ The F18A implementation unlocks the extended registers (clear VR57, then two
 `0x1C` writes; the clear makes the sequence idempotent), writes the affected
 16-entry palette bank through VR47, then re-locks by writing `0x00` to VR57. It must **not** use `lock_f18a()` for this: that writes
 VR50 bit 7, which reboots the F18A (and clears VR2), destroying the active
-graphics mode. `F18A_TEXT80X30` is left unlocked because its attributes and GPU
-scroll need the enhanced registers.
+graphics mode. The position-attribute 80-column text modes (80x24/30/48/60)
+are left unlocked because their attributes and GPU scroll need the enhanced
+registers.
 
 ## VRAM and Runtime Ownership
 
