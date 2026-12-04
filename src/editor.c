@@ -243,7 +243,7 @@ int ed_loadFile(struct DeviceServiceRoutine* dsr, char* path) {
       if (line == 0) {
         // One more record than the buffer can hold. Detect it with a scratch
         // read so a file of exactly max_lines is still accepted.
-        tputs_rom("Error, file exceeds 250 lines\n");
+        tputs_rom("Error, file exceeds line limit\n");
         err = -2;
       } else {
         line->length = pab.CharCount;
@@ -305,7 +305,7 @@ void ed_right() {
   }
 }
 
-// BUG::: things go wrong when joining the last line in the editor
+// Join two lines, keeping the cursor and viewport on a real line.
 void ed_joinLines(int lineone, int linetwo) {
   if (linetwo == 0 || linetwo >= EDIT_BUFFER->lineCount ) {
     audio_honk();
@@ -314,7 +314,7 @@ void ed_joinLines(int lineone, int linetwo) {
 
   struct Line* first = EDIT_BUFFER->lines + lineone;
   struct Line* second = EDIT_BUFFER->lines + linetwo;
-  if (first->length + second->length < 80) {
+  if (first->length + second->length <= 80) {
     // capture previous end of line.
     int prevlen = first->length;
     // copy lineno to end of lineno-1
@@ -327,6 +327,9 @@ void ed_joinLines(int lineone, int linetwo) {
     // move cursor to previous end of line
     EDIT_BUFFER->offset_x = prevlen > displayWidth ? displayWidth : 0;
     conio_x = prevlen - EDIT_BUFFER->offset_x;
+    if (conio_x >= (int)displayWidth) {
+      conio_x = (int)displayWidth - 1;
+    }
     // Keep the joined line inside the viewport. Joining at the top of a
     // scrolled view would otherwise leave conio_y negative.
     if (lineone < EDIT_BUFFER->offset_y) {
@@ -665,7 +668,7 @@ void ed_save(char* devpath) {
 
   if (filename[0]) {
     struct DeviceServiceRoutine* dsr;
-    char path[80];
+    char path[520];
     bk_parsePathParam(filename, &dsr, path, PR_REQUIRED);
     if (dsr) {
       struct PAB pab;
@@ -683,6 +686,11 @@ void ed_save(char* devpath) {
       bk_dsr_close(dsr, &pab);
       if (!err) {
         bk_strncpy(EDIT_BUFFER->name, filename, 80);
+      } else {
+        conio_x = 2;
+        conio_y = 3;
+        tputs_rom("Error writing file\n");
+        bk_cgetc(0);
       }
     }
   }

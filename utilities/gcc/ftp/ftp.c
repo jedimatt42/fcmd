@@ -194,8 +194,8 @@ void ftpOpen() {
 
   while(code != 230) {
     while(code != 331) {
-      char login[20];
-      str_set(login, 0, 20);
+      char login[21];
+      str_set(login, 0, 21);
       term_puts("login: ");
       term_gets(login, 20, 1);
       term_putc('\n');
@@ -203,8 +203,8 @@ void ftpOpen() {
     }
 
     while(!(code == 230 || code == 530)) {
-      char passwd[20];
-      str_set(passwd, 0, 20);
+      char passwd[21];
+      str_set(passwd, 0, 21);
       term_puts("password: ");
       term_gets(passwd, 20, 1);
       int plen = str_len(passwd);

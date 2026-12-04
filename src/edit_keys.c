@@ -68,6 +68,8 @@ int ed_handleKeys(char* devpath, int* insert_mode, int* cursor, int k) {
     if (EDIT_BUFFER->ed_mode == ED_LINE) {
       return -1;
     }
+    // In the full-screen editor, do not fall through to delete-line.
+    break;
   case KEY_ERASE:
     ed_eraseLine();
     break;

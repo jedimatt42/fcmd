@@ -21,6 +21,12 @@ int main(char* args);
  */
 #define FC_API_INDEX (*(volatile int *)0x2002)
 
+/*
+ * term_gets(var, limit, backspace): reads a line into var.
+ * `limit` is the maximum content length and must be positive. var must have
+ * room for limit + 1 bytes; initial text beyond limit is truncated.
+ */
+
 #define DECL_FC_API_CALL(index, func, return_type, arg_sig, args)     \
     static inline return_type func arg_sig                            \
     {                                                                 \

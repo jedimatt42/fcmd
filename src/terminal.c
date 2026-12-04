@@ -254,8 +254,8 @@ void eraseLine(int opt) {
 }
 
 void scrollUp(int lc) {
-  tgotoxy(0,23);
-  for (int i = 0; i < lc; i++) {
+  conio_y = (int)displayHeight - 1;
+  while (lc-- > 0) {
     inc_row();
   }
 }

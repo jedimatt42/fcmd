@@ -113,10 +113,9 @@ more DSK1.README
 dir /w | more
 ```
 
-The page size follows the active text mode: 40x24, 80x26, or F18A 80x30.
-Press any key for the next page, or `Q` to stop. If output is redirected,
-`more` prints the whole input without pausing so the target receives the
-complete text.
+It pages to fit the current screen. Press any key for the next page, or `Q` to
+stop. If output is redirected, `more` prints the whole input without pausing so
+the target receives the complete text.
 
 Some older built-ins (notably `copy` and scripts) still return 0 after printing
 an error, so pipeline status is most meaningful with external programs and the

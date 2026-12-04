@@ -13,10 +13,16 @@
 #include "conio.h"
 #include "history.h"
 #include "editor.h"
+#include "handleExecutable.h"
 
 
 int commandLineEd(char* cmdline, int limit) {
   // command line editor using same code as full screen editor - mostly
+  if (sams_next_page + 1 > sams_total_pages) {
+    cmdline[0] = 0;
+    return 0;
+  }
+  int previous = bk_read_page(0xA000);
   int pagebase = bk_alloc_pages(1);
   bk_map_page(pagebase, 0xA000);
 
@@ -45,19 +51,30 @@ int commandLineEd(char* cmdline, int limit) {
   }
 
   bk_free_pages(1);
+  if (previous >= 0) {
+    bk_map_page(previous, 0xA000);
+  }
 
   return 0; // cmdline is left empty on ctrl-c|break
 }
 
 int handleEd() {
   struct DeviceServiceRoutine* dsr = 0;
-  char devpath[80];
+  char devpath[520];
   char* path = devpath + 5;
   bk_parsePathParam(0, &dsr, path, PR_REQUIRED);
   if (dsr == 0) {
     tputs_rom("no file specified\n");
   return 0;
   }
+
+  if (sams_next_page + 6 > sams_total_pages) {
+    tputs_rom("not enough SAMS pages for editor\n");
+    return 0;
+  }
+
+  int samsSnapshot[6];
+  bk_snapshotSAMS(samsSnapshot);
 
   int pagebase = bk_alloc_pages(6);
   for(int i=pagebase; i<pagebase+6; i++) {
@@ -95,7 +112,7 @@ int handleEd() {
     int backup_nTitleline = nTitleLine;
     nTitleLine = 0;
     char cls[] = { 27, '[', '2', 'J', 0 };
-    tputs_rom(cls);
+    bk_tputs_ram(cls);
     ed_renderLines(0, 0);
 
     conio_x = 0;
@@ -109,6 +126,7 @@ int handleEd() {
   }
 
   bk_free_pages(6);
+  bk_restoreSAMS(samsSnapshot);
   return 0;
 }
 

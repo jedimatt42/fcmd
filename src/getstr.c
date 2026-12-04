@@ -24,16 +24,25 @@
 //  FCTN-D RIGHT - move forward, inserting spaces if necessary.
 //  FCTN-S LEFT  - if backspace is set, then delete a character to the left.
 //                 else, move cursor to the left.
+// limit is the maximum content length and must be positive. var must hold at
+// least limit + 1 bytes; initial text beyond limit is truncated.
 void term_gets(char* var, int limit, int backspace) {
   int insertMode = 1;
   unsigned int cursor = CUR_INSERT;
+  if (limit <= 0) {
+    return;
+  }
 
   int x = conio_x;
   int y = conio_y;
+  var[limit] = 0;
   cputs(var);
 
   unsigned char key = 0;
   int idx = bk_strlen(var);
+  if (idx >= limit) {
+    idx = limit - 1;
+  }
   while(key != 13) {
     gotoxy(x+idx,y);
     key = cgetc(cursor);

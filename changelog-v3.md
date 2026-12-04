@@ -41,7 +41,7 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
 - **New `more` command** for screen-at-a-time text paging.
   - `more <filepath>` reads a DISPLAY/VARIABLE file; `more` with no argument
     reads the pipeline input from `$PIPEIN`, so `dir | more` works directly.
-  - Page size adapts to the active 40x24, 80x26, or 80x30 text mode.
+  - Page size adapts to the active screen.
   - Any key advances; `Q` stops. Output is not paged when redirected, so
     `more $PIPEIN >file` still copies the complete text.
 - **Command exit status** is now carried through the shell.
@@ -182,9 +182,25 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
   also stops copying the slot past the end of the buffer and keeps the cursor
   and viewport on real lines; a real load error now aborts the edit instead of
   opening a partial file, and the save prompt starts with a cleared filename
-  buffer.
+  buffer. Joining two lines whose combined length is exactly 80 columns is now
+  accepted.
 - Removed the spurious `DEVICE NOT FOUND`/`No parent folder` messages printed
   during ordinary path resolution at boot.
+- Fixed full-screen editor Ctrl-C/Break falling through to delete the current
+  line.
+- Fixed the `ed` command's path buffers, its screen-clear call (no longer
+  passes a stack array through the 128-byte ROM-string helper), and SAMS
+  restore on exit; it now refuses to start when six SAMS pages are not
+  available. A failed save reports the error instead of failing silently.
+- The command-line editor now saves and restores the SAMS page mapped at
+  `0xA000` and refuses to start if a page is unavailable, instead of leaving
+  the freed prompt page mapped.
+- `ESC[S` scrolling now starts at the active bottom row instead of the
+  hardcoded row 23.
+- `term_gets` now requires a buffer of `limit + 1` bytes, truncates initial
+  text at `limit`, and never writes past it. The debug console and FTP
+  login/password buffers were enlarged to satisfy the contract; the SDK
+  documents the `limit + 1` requirement.
 
 ## Architectural changes
 

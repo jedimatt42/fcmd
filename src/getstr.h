@@ -5,7 +5,8 @@
 
 extern int history_on;
 
-// work with the conio library for complex keyboard input.
+// limit is the maximum content length and must be positive. var must hold at
+// least limit + 1 bytes; initial text beyond limit is truncated.
 void term_gets(char* var, int limit, int backspace);
 
 unsigned int cgetc(unsigned int cursor);

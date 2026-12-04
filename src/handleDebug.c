@@ -22,9 +22,9 @@ int cmdM(char* tok) {
 
 
 int handleDebug() {
-    char cmdline[40];
+    char cmdline[41];
     while (1) {
-        for(int i=0; i<40; i++) {cmdline[i] = 0;}
+        for(int i=0; i<41; i++) {cmdline[i] = 0;}
         tputs_rom("\n] ");
         bk_getstr(cmdline, 40, backspace);
         bk_tputc('\n');
