@@ -136,6 +136,10 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     enables the two sprites it needs.
     - `height 30` is allowed on the CaDD hybrid even though current CaDD
       firmware does not display T80x30 correctly; `height 24` recovers.
+  - `color` now keeps the selected foreground/background in ForceCommand's
+    canonical text colors in every mode, so `width`, `height`, `f18a`, and
+    `f18a lock` no longer reset them. Returning from an executable restores the
+    user's colors as well.
   - V9938/V9958 palette writes use the palette data port at `>8C04`.
   - After detection, ForceCommand programs every VDP control register and
     clears all VDP memory it can address. The same full initialization runs

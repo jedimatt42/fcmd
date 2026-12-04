@@ -33,12 +33,14 @@ int handleColor() {
     }
   }
 
+  // conio_scrnCol is the canonical color state. Keep it current in every text
+  // mode so a later width/height/f18a screen rebuild keeps these colors.
+  bk_term_set_bg_color(background);
+  bk_term_set_text_color(foreground);
   if (displayWidth == 80 && vdp_type == VDP_F18A) {
-    bk_term_set_bg_color(background);
-    bk_term_set_text_color(foreground);
+    // In attribute mode R7 is the border color; the text colors are stored per
+    // character in conio_scrnCol.
     VDP_SET_REGISTER(VDP_REG_COL, background);
-  } else {
-    VDP_SET_REGISTER(VDP_REG_COL, foreground << 4 | background);
   }
   return 0;
 }

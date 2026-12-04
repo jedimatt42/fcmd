@@ -191,6 +191,15 @@ int handleExecutable(char *ext)
       // VDP state completely before restoring ForceCommand's display mode.
       bk_vdp_full_init();
       bk_setupScreenEx(displayWidth, displayHeight);
+    } else {
+      // The program left the display usable but may have changed the colors.
+      // Restore the user's colors without clearing the program's screen.
+      conio_scrnCol = old_oldcolors;
+      if (displayWidth == 80 && vdp_type == VDP_F18A) {
+        VDP_SET_REGISTER(VDP_REG_COL, BACKGROUND);
+      } else {
+        VDP_SET_REGISTER(VDP_REG_COL, FOREGROUND << 4 | BACKGROUND);
+      }
     }
 
     if (err) {
