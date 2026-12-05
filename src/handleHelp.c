@@ -62,9 +62,10 @@ int handleHelp() {
     "rdemdk rdpart rdvol "
     "rmdir sysinfo tipibeeps tipihalt tipimap "
     "tipireboot type unprotect ver width xb\n\n"
+    "Variables:\n\n"
+    "BACKSPACE CLOCK FCTMP FONT PATH PIPEIN PROMPT STATUS XBADDR XBMOD\n\n"
     "other:\n\n"
-    "autocmd backspace clock comment fctmp font label path pipein pipeline "
-    "prompt redirect status xbaddr xbmod\n");
+    "autocmd comment label pipeline redirect\n");
   return 0;
   }
 
