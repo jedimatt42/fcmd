@@ -30,7 +30,8 @@ int checkFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename, st
 int loadPagedFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename, struct AddInfo* addInfoPtr, int pages);
 
 
-#define BIN 0xFCFC
+#define BIN 0xFCFD
+#define SCREEN_SAFE 0xFCFC
 #define SCRIPT 0x0001
 
 #define FMT_ERR -1
@@ -41,7 +42,7 @@ int loadPagedFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename
 #define FCH_EXT 0x8000
 
 struct FCProgramHeader {
-  int fcfc;
+  int magic;
   int sams;
   int safe;
   int start;
@@ -140,7 +141,7 @@ int handleExecutable(char *ext)
     int restoreDisplay = *(volatile int*)0xA004;
     int old_nTitleLine = nTitleLine;
     int old_oldcolors = conio_scrnCol;
-    if (restoreDisplay != 0xFCFC) {
+    if (restoreDisplay != SCREEN_SAFE) {
       // turn bar off, cause app is using the full screen.
       nTitleLine = 0;
       bk_setupScreenEx(displayWidth, displayHeight);
@@ -184,7 +185,7 @@ int handleExecutable(char *ext)
     activeProcInfo = parentActive;
     procInfoPtr = parentProc;
 
-    if (restoreDisplay != 0xFCFC) {
+    if (restoreDisplay != SCREEN_SAFE) {
       conio_scrnCol = old_oldcolors;
       nTitleLine = old_nTitleLine;
       // The program did not promise to leave the screen usable. Rebuild the
@@ -361,8 +362,8 @@ int checkFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename, st
   bk_vdp_filesystem_memread(addInfoPtr->buffer, (char*)&header,
                             sizeof(struct FCProgramHeader));
 
-  if (header.fcfc != 0xFCFC) {
-    // not an FC executable
+  if (header.magic != BIN) {
+    // not an FC 3.x executable
     return FMT_ERR;
   }
 

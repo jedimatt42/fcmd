@@ -1,5 +1,5 @@
     REF main
-    data 0xFCFC   ; Flag for valid Force Command binary
+    data 0xFCFD   ; Flag for valid Force Command binary
     data 0x8000   ; SAMS page count; bit 15 marks the extended header
     data 0x0000   ; Flag 0xFCFC == program safely uses screen, 0x0000 == FC restore screen on return
     data main     ; program start address

@@ -8,11 +8,13 @@
 
 ## Executable header
 
-A ForceCommand executable starts with a header at `>A000`. New executables use
-the extended header, including programs that have no GPU blob:
+A ForceCommand executable starts with a header at `>A000`. The first word is the
+magic `>FCFD` for ForceCommand 3.x; 2.x executables used `>FCFC` and are not
+loaded by the 3.x ROM. New executables use the extended header, including
+programs that have no GPU blob:
 
 ```asm
-    data >FCFC
+    data >FCFD
     data >8000 | sams      ; bit 15 marks the extended header
     data safe
     data main
@@ -23,12 +25,12 @@ the extended header, including programs that have no GPU blob:
 The extended header is 12 bytes, so `main` and the code begin at `>A00C`.
 Zero `gpu_blob_block` or `gpu_blob_length` means there is no GPU blob.
 
-The original 4-word header is still accepted for older executables:
+The original 4-word header layout is also accepted (Expanse emits this form):
 
 ```asm
-    data >FCFC      ; valid ForceCommand executable
+    data >FCFD      ; valid ForceCommand executable
     data sams       ; SAMS page count, 0 for a flat 24K image
-    data safe       ; >FCFC if the program restores the display itself
+    data safe       ; >FCFC if the program leaves the screen safe
     data main       ; entry point
 ```
 

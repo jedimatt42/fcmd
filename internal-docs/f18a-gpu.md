@@ -127,7 +127,7 @@ loader sets `gpu_entry = 0`, and the executable runs without GPU support.
 The original header is four words:
 
 ```
->A000  >FCFC
+>A000  >FCFD
 >A002  sams page count (0 = flat)
 >A004  safe
 >A006  main
@@ -136,7 +136,7 @@ The original header is four words:
 The extended header sets bit 15 of the `sams` word and adds two words:
 
 ```
->A000  >FCFC
+>A000  >FCFD
 >A002  >8000 | sams page count     ; FCH_EXT
 >A004  safe
 >A006  main

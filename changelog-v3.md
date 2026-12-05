@@ -412,8 +412,9 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
 
 ## Upgrade notes
 
-- Rebuild the ForceCommand ROM and **all** executables together. Mixing a v2
-  executable with a v3 ROM, or the reverse, will dispatch API calls incorrectly.
+- Rebuild the ForceCommand ROM and **all** executables together. The executable
+  magic is now `0xFCFD` (2.x used `0xFCFC`), so v2 executables are rejected by the
+  v3 loader instead of running with mismatched API dispatch.
 - Rename API calls to the v3 names. A search-and-replace of the `fc_` prefix is
   not sufficient; use the generated `fc_api.h` as the reference.
 - Convert any API call with more than seven arguments to a struct pointer; the
