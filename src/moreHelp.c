@@ -5,6 +5,7 @@
 #include "main.h"
 #include "globals.h"
 #include "moreHelp.h"
+#include "moreHelpVars.h"
 #include "strutil.h"
 #include "terminal.h"
 #include <string.h>
@@ -68,7 +69,7 @@ void b14Help(char* tok) {
     wraptext("==Run XB program==\n\n"
       "xb <program-path>\n\n"
       "Switch a FinalGROM99 to an Extended BASIC cartridge, configured to RUN the specified program.\n"
-      "Default cartridge name is TIXB_G with start address 25474.\n"
+      "Default cartridge name is TIXB_G with start address 25458.\n"
       "Use variable XBMOD to override cartridge name, and XBADDR to override start address.\n");
   } else if (matchcmd(tok, "history")) {
     wraptext("==History==\n\n"
@@ -125,7 +126,7 @@ void b14Help(char* tok) {
       "/r - reset to standard TMS9918A palette\n"
       "<rgb-0..15> - 16 12bit hex value that define the palette colors.\n"
     );
-  } else if (!bk_moreHelp2(tok)) {
+  } else if (!bk_moreHelpVars(tok) && !bk_moreHelp2(tok)) {
     wraptext("no help for command: ");
     bk_tputs_ram(tok);
     bk_tputc('\n');

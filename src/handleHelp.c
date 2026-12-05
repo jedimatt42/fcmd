@@ -63,7 +63,8 @@ int handleHelp() {
     "rmdir sysinfo tipibeeps tipihalt tipimap "
     "tipireboot type unprotect ver width xb\n\n"
     "other:\n\n"
-    "autocmd comment label path pipeline redirect\n");
+    "autocmd backspace clock comment fctmp font label path pipein pipeline "
+    "prompt redirect status xbaddr xbmod\n");
   return 0;
   }
 

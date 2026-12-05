@@ -72,13 +72,14 @@ char* phase2_preprocess(char* buf) {
   int pi = 0;
   while(buf[i] != 0) {
     if (buf[i] == '\\') {
+      procbuf[pi] = buf[i];
       switch(buf[i+1]) {
         case 'e': // replace with ESCAPE
           procbuf[pi] = 27;
           i++;
           break;
         case '\\': // replace double escape with single slash
-          // slash is already in place
+          // the single slash is already in place
           i++;
           break;
         default:
