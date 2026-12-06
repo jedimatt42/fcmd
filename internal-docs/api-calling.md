@@ -195,7 +195,11 @@ do not have to worry about dictionary compaction invalidating a pointer.
 
 `var_set(name, value)` copies both strings into the dictionary. It copies the
 name before uppercasing it, so the caller's buffer is not modified and string
-literals are safe. An empty or NULL value removes the variable.
+literals are safe. An empty or NULL value removes the variable. It never prints;
+it returns `VAR_OK` (0) on success, or one of `VAR_ERR_INVALID_NAME`,
+`VAR_ERR_NAME_TOO_LONG`, `VAR_ERR_VALUE_TOO_LONG`, or `VAR_ERR_ENV_FULL`. The
+shell's assignment path reports those failures to the user; library callers can
+ignore the status or handle it themselves.
 
 ## Non-local exit
 

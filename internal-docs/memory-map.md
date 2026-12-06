@@ -129,9 +129,9 @@ Entry size is `5 + keylen + vallen` bytes.
 - `heap_ceiling`, the lowest live allocation made after dictionary
   initialization, if any
 
-If either would be crossed, `dict_put()` returns failure and `var_set()` or
-`alias_set()` reports that the environment or alias table is full. A rejected
-update leaves the previous value intact.
+If either would be crossed, `dict_put()` returns failure; `var_set()` then
+returns `VAR_ERR_ENV_FULL`, and `alias_set()` reports that the alias table is
+full. A rejected update leaves the previous value intact.
 
 Pre-dictionary allocations such as the DSR list live below the dictionary and
 do not constrain dictionary growth. A live post-dictionary heap allocation does

@@ -138,6 +138,23 @@ static void set_command_status(int status) {
   }
 }
 
+// Report a var_set() failure from the shell, where errors are user-facing.
+static void report_var_set_error(int status) {
+  if (status == VAR_ERR_INVALID_NAME) {
+    tputs_rom("Error, variable name must be given\n");
+  } else if (status == VAR_ERR_NAME_TOO_LONG) {
+    tputs_rom("Error, variable name too long, limit is ");
+    bk_tputs_ram(bk_uint2str(MAX_VAR_NAME));
+    bk_tputc('\n');
+  } else if (status == VAR_ERR_VALUE_TOO_LONG) {
+    tputs_rom("Error, variable value too long, limit is ");
+    bk_tputs_ram(bk_uint2str(MAX_VAR_VAL));
+    bk_tputc('\n');
+  } else if (status == VAR_ERR_ENV_FULL) {
+    tputs_rom("Error, environment full\n");
+  }
+}
+
 static int command_depth;
 static int pipeline_depth;
 
@@ -256,7 +273,7 @@ static int executeSingle(char* buffer, const char* forced_path, int* redirect_fa
       } else if (isAssignment(procbuf)) {
         char* name = bk_strtok(procbuf, '=');
         char* value = bk_strtokpeek(0, 0); // to end of line
-        bk_vars_set(name, value);
+        report_var_set_error(bk_vars_set(name, value));
       } else {
         result = bk_handleExecutable(tok);
       }

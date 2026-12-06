@@ -462,6 +462,16 @@ struct SocketBuffer {
 #define TCP 0
 
 /*
+ * var_set() status codes. var_set() never prints; it returns one of these.
+ * VAR_OK is 0 so callers can test it as a boolean.
+ */
+#define VAR_OK 0
+#define VAR_ERR_INVALID_NAME 1
+#define VAR_ERR_NAME_TOO_LONG 2
+#define VAR_ERR_VALUE_TOO_LONG 3
+#define VAR_ERR_ENV_FULL 4
+
+/*
  Linked List stack that shoves oldest items off to make room if necessary.
  Use with fc_list_ functions.
  */

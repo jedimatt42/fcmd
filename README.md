@@ -60,8 +60,8 @@ one additional SAMS page; on the 128 KB minimum, deeply nested large programs
 can exhaust SAMS, in which case the launch is refused.
 
 The environment dictionary and shell heap are bounded below `0x2F00`. When they
-are full, `var_set`/`alias_set` report an error instead of overwriting the
-stack.
+are full, `var_set` returns `VAR_ERR_ENV_FULL` and `alias_set` reports an error
+instead of overwriting the stack.
 
 Paged external programs use:
 

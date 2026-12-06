@@ -462,6 +462,16 @@ struct SocketBuffer {
 #define TCP 0
 
 /*
+ * var_set() status codes. var_set() never prints; it returns one of these.
+ * VAR_OK is 0 so callers can test it as a boolean.
+ */
+#define VAR_OK 0
+#define VAR_ERR_INVALID_NAME 1
+#define VAR_ERR_NAME_TOO_LONG 2
+#define VAR_ERR_VALUE_TOO_LONG 3
+#define VAR_ERR_ENV_FULL 4
+
+/*
  Linked List stack that shoves oldest items off to make room if necessary.
  Use with fc_list_ functions.
  */
@@ -1097,8 +1107,8 @@ DECL_FC_API_CALL(FC_TLS_SEND_CHARS, tls_send_chars, int, (unsigned int socketId,
 // function: int var_get(const char* name, char* buf, int limit)
 DECL_FC_API_CALL(FC_VAR_GET, var_get, int, (const char* name, char* buf, int limit), (name, buf, limit))
 
-// function: void var_set(const char* name, const char* value)
-DECL_FC_API_CALL(FC_VAR_SET, var_set, void, (const char* name, const char* value), (name, value))
+// function: int var_set(const char* name, const char* value)
+DECL_FC_API_CALL(FC_VAR_SET, var_set, int, (const char* name, const char* value), (name, value))
 
 // function: unsigned int vdp_cursor_addr()
 DECL_FC_API_CALL(FC_VDP_CURSOR_ADDR, vdp_cursor_addr, unsigned int, (), ())

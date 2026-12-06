@@ -410,6 +410,8 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
 
 - `tui_win_printf` is no longer variadic. Its signature is
   `tui_win_printf(win, fmt, count, args)`.
+- `var_set` now returns a `VAR_*` status code instead of printing errors.
+  The shell's assignment path prints the user-facing messages.
 - `hex_from_uint`, `hex_to_int`, `str_from_uint`, `str_from_basic`, and
   `str_from_float` replace and extend the old conversion helpers.
 - `str_cmp`/`str_cmp_icase` now compare the first character correctly.
