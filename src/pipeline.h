@@ -15,6 +15,6 @@ DECLARE_BANKED_VOID(setCommandStatus, BANK(10), bk_setCommandStatus,
 
 /* bank 7 - called through the trampoline from parsing.c */
 int runPipeline(char* buffer);
-DECLARE_BANKED(runPipeline, BANK(7), int, bk_runPipeline, (char* buffer), (buffer))
+DECLARE_BANKED(runPipeline, BANK(18), int, bk_runPipeline, (char* buffer), (buffer))
 
 #endif

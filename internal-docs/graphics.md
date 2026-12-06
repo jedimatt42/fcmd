@@ -405,6 +405,18 @@ fixed 64-entry seed stack (256 bytes) on the C stack and returns
 `GFX_ERR_BUSY` if a complex region needs more than 64 queued runs. A solid
 full-screen fill fits easily.
 
+Horizontal spans are filled a stored byte at a time rather than with one
+`gfx_pset` call per pixel: `gfx_line`'s filled/box horizontal edges, `gfx_paint`
+spans, and horizontal line commands all use the span writer. GRAPHICS4-GRAPHICS7
+cover whole bytes per byte group and use a single-address block fill for the
+interior; only the two edge pixels go through the per-pixel path. GRAPHICS2/3
+write one pattern byte and one color byte per 8-pixel group. If a GRAPHICS2/3
+paint starts on a screen where every pixel already equals the target color, the
+fill covers the whole screen and `gfx_paint` rewrites the 0x1800-byte pattern and
+color tables with block fills instead of walking pixels. The F18A GPU BLKCPY
+fill is used for those large contiguous runs when the GPU base is available;
+otherwise the same code falls back to a CPU fill loop.
+
 On TMS9918A-compatible Graphics II (GRAPHICS2/GRAPHICS3) the foreground color is
 selected per 8x8 group, so a fill that enters the border's group also recolors
 the border pixels; the fill still stops at the border, but the border no longer

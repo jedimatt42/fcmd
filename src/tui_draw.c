@@ -5,6 +5,7 @@
 #include "globals.h"
 #include "vdp.h"
 #include "conio.h"
+#include "f18a_gpu.h"
 
 void tui_gotoxy(int x, int y) {
     gotoxy(x, y);
@@ -42,11 +43,19 @@ void tui_set_color(int fg, int bg) {
     conio_scrnCol = (unsigned int)((fg << 4) | (bg & 0x0F));
 }
 
+#define TUI_FILL_GPU_MIN 24
+
+static void fill_run(unsigned int addr, int ch, int count) {
+    if (count <= 0) return;
+    if (count >= TUI_FILL_GPU_MIN && bk_vdp_fill_fast(addr, ch, count)) return;
+    vdpmemset(addr, ch, count);
+}
+
 void tui_hline(int x, int y, int w) {
     int addr = gImage + y * displayWidth + x;
-    vdpmemset(addr, 0xC4, w);
+    fill_run(addr, 0xC4, w);
     if (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) {
-        vdpmemset(gColor + (addr - gImage), conio_scrnCol, w);
+        fill_run(gColor + (addr - gImage), conio_scrnCol, w);
     }
 }
 
@@ -64,25 +73,25 @@ void tui_box(int x, int y, int w, int h) {
     int rowstride = displayWidth;
 
     tui_vdpchar(gImage + y * rowstride + x, 0xDA);
-    vdpmemset(gImage + y * rowstride + x + 1, 0xC4, w - 2);
+    fill_run(gImage + y * rowstride + x + 1, 0xC4, w - 2);
     tui_vdpchar(gImage + y * rowstride + lastcol, 0xBF);
 
     for (int r = y + 1; r < lastrow; r++) {
         tui_vdpchar(gImage + r * rowstride + x, 0xB3);
-        vdpmemset(gImage + r * rowstride + x + 1, ' ', w - 2);
+        fill_run(gImage + r * rowstride + x + 1, ' ', w - 2);
         tui_vdpchar(gImage + r * rowstride + lastcol, 0xB3);
     }
 
     tui_vdpchar(gImage + lastrow * rowstride + x, 0xC0);
-    vdpmemset(gImage + lastrow * rowstride + x + 1, 0xC4, w - 2);
+    fill_run(gImage + lastrow * rowstride + x + 1, 0xC4, w - 2);
     tui_vdpchar(gImage + lastrow * rowstride + lastcol, 0xD9);
 
     if (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) {
-        vdpmemset(gColor + y * rowstride + x, conio_scrnCol, w);
+        fill_run(gColor + y * rowstride + x, conio_scrnCol, w);
         for (int r = y + 1; r < lastrow; r++) {
-            vdpmemset(gColor + r * rowstride + x, conio_scrnCol, w);
+            fill_run(gColor + r * rowstride + x, conio_scrnCol, w);
         }
-        vdpmemset(gColor + lastrow * rowstride + x, conio_scrnCol, w);
+        fill_run(gColor + lastrow * rowstride + x, conio_scrnCol, w);
     }
 }
 
@@ -101,9 +110,9 @@ void tui_fill(int x, int y, int w, int h, int ch) {
     int rowstride = displayWidth;
     for (int r = 0; r < h; r++) {
         int addr = gImage + (y + r) * rowstride + x;
-        vdpmemset(addr, ch, w);
+        fill_run(addr, ch, w);
         if (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) {
-            vdpmemset(gColor + (addr - gImage), conio_scrnCol, w);
+            fill_run(gColor + (addr - gImage), conio_scrnCol, w);
         }
     }
 }

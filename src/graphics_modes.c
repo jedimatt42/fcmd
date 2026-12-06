@@ -1,6 +1,7 @@
 #include "banks.h"
 #define MYBANK BANK(16)
 
+#include "f18a_gpu.h"
 #include "graphics_internal.h"
 #include "detect_vdp.h"
 #include "globals.h"
@@ -66,6 +67,19 @@ static void gfx_vdp_memset(unsigned int address, int value, int count) {
 }
 
 /*
+ * Large graphics clears can use the F18A GPU BLKCPY fill, which repeats a
+ * byte at GPU speed instead of spending one CPU store per byte. Graphics
+ * modes expect the F18A to be locked, so restore the lock after the fill.
+ */
+static void gfx_fill_fast(unsigned int address, int value, int count) {
+    if (count >= 24 && bk_vdp_fill_fast(address, value, count)) {
+        VDP_SET_REGISTER(0x39, 0x00);
+        return;
+    }
+    gfx_vdp_memset(address, value, count);
+}
+
+/*
  * Graphics II / Multicolor need a unique pattern (name table) entry per screen
  * cell. The name table is filled with 0..255 repeated, matching the VDP's
  * automatic selection of the three 2K pattern banks (the "three repeats" trick).
@@ -93,9 +107,9 @@ static void set_tms_registers(int mode1, int mode0, int sit, int ct,
 }
 
 static void clear_graphics1(void) {
-    vdpmemset(gImage, 0, 768);
-    vdpmemset(gColor, (gfx_foreground << 4) | gfx_background, 32);
-    vdpmemset(gSprite, 208, 128);
+    gfx_fill_fast(gImage, 0, 768);
+    gfx_fill_fast(gColor, (gfx_foreground << 4) | gfx_background, 32);
+    gfx_fill_fast(gSprite, 208, 128);
 }
 
 /*
@@ -115,16 +129,16 @@ static void init_multicolor_names(unsigned int address) {
 }
 
 static void clear_bitmap(void) {
-    vdpmemset(gPattern, 0, 0x1800);
+    gfx_fill_fast(gPattern, 0, 0x1800);
     init_bitmap_names(gImage);
-    vdpmemset(gColor, (gfx_foreground << 4) | gfx_background, 0x1800);
-    if (gSprite) vdpmemset(gSprite, 208, 128);
+    gfx_fill_fast(gColor, (gfx_foreground << 4) | gfx_background, 0x1800);
+    if (gSprite) gfx_fill_fast(gSprite, 208, 128);
 }
 
 static void clear_multicolor(void) {
-    vdpmemset(gPattern, (gfx_background << 4) | gfx_background, 0x800);
+    gfx_fill_fast(gPattern, (gfx_background << 4) | gfx_background, 0x800);
     init_multicolor_names(gImage);
-    vdpmemset(gSprite, 208, 128);
+    gfx_fill_fast(gSprite, 208, 128);
 }
 
 static unsigned int bitmap_bytes(void) {
@@ -480,7 +494,7 @@ int gfx_clear_mode(int color) {
     } else if (bk_gfx_is_yjk_mode(gfx_info.mode)) {
         return GFX_ERR_UNSUPPORTED;
     } else {
-        gfx_vdp_memset(gImage, packed_color(color), bitmap_bytes());
+        gfx_fill_fast(gImage, packed_color(color), bitmap_bytes());
     }
     return GFX_OK;
 }

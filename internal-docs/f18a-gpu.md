@@ -78,6 +78,11 @@ The host calls the entry at `>4006`; it sets `>3F0E` and idles. GPU code calls
 `>4014` with `BL`, which returns through R11. The routine clobbers R0-R3, so
 save any live registers around the call.
 
+Graphics fills reach the same routine through `vdp_fill_fast()`: text clears and
+TUI runs, graphics-mode table clears, and a uniform GRAPHICS2/3 full-screen
+paint all use it for runs of at least 24 bytes. The F18A is left locked after a
+graphics-mode fill so later mode setup starts from a known state.
+
 ## Executable GPU blobs
 
 GPU routines are position-independent. The compiler links a blob relative to

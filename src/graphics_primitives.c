@@ -1,5 +1,5 @@
 #include "banks.h"
-#define MYBANK BANK(16)
+#define MYBANK BANK(20)
 
 #include "graphics_internal.h"
 
@@ -17,13 +17,10 @@ int gfx_line(int x1, int y1, int x2, int y2, int color, int style, int op) {
         int right = x1 > x2 ? x1 : x2;
         int top = y1 < y2 ? y1 : y2;
         int bottom = y1 > y2 ? y1 : y2;
-        int x;
         int y;
         for (y = top; y <= bottom; y++) {
-            for (x = left; x <= right; x++) {
-                int result = bk_gfx_pset(x, y, color, op);
-                if (result != GFX_OK) return result;
-            }
+            int result = bk_gfx_fill_span(left, right, y, color, op);
+            if (result != GFX_OK) return result;
         }
         if (!(style & GFX_LINE_BOX)) return GFX_OK;
     }
@@ -35,6 +32,10 @@ int gfx_line(int x1, int y1, int x2, int y2, int color, int style, int op) {
         result = gfx_line(x2, y2, x1, y2, color, GFX_LINE_NORMAL, op);
         if (result != GFX_OK) return result;
         return gfx_line(x1, y2, x1, y1, color, GFX_LINE_NORMAL, op);
+    }
+    // Horizontal runs map to one byte-span fill per row.
+    if (y1 == y2) {
+        return bk_gfx_fill_span(x1, x2, y1, color, op);
     }
     int dx = x2 > x1 ? x2 - x1 : x1 - x2;
     int sx = x1 < x2 ? 1 : -1;
@@ -133,6 +134,10 @@ int gfx_paint(int x, int y, int color, int border_color, int op) {
     if (result != GFX_OK) return result;
     if (target == border_color || target == color) return GFX_OK;
 
+    // A uniform screen is the common large fill; rewrite the GRAPHICS2/3
+    // tables with block fills instead of walking every pixel.
+    if (bk_gfx_paint_full(x, y, target, color, op)) return GFX_OK;
+
     int top = 0;
     paint_stack[top].x = x;
     paint_stack[top].y = y;
@@ -165,11 +170,9 @@ int gfx_paint(int x, int y, int color, int border_color, int op) {
             x2++;
         }
 
-        // Fill the span.
-        for (int sx = x1; sx <= x2; sx++) {
-            result = bk_gfx_pset(sx, py, color, op);
-            if (result != GFX_OK) return result;
-        }
+        // Fill the span a stored byte at a time.
+        result = bk_gfx_fill_span(x1, x2, py, color, op);
+        if (result != GFX_OK) return result;
 
         // Seed one entry for each target run on the adjacent rows.
         for (int dy = -1; dy <= 1; dy += 2) {

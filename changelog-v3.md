@@ -356,6 +356,10 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     `gfx_get_info`.
   - Pixels, lines, boxes, circles, ellipses, paint, vector strings (`gfx_draw`),
     page selection, and overlapping-safe `gfx_copy`.
+  - Horizontal runs in lines, filled boxes, and paint spans update whole VRAM
+    bytes instead of one `gfx_pset` per pixel. Contiguous bitmap interiors use
+    a block fill, and a uniform GRAPHICS2/3 screen fill rewrites the pattern and
+    color tables with large F18A GPU BLKCPY fills when the GPU is available.
   - Tiles and sprites, including partial sprite updates (`gfx_sprite_loc`,
     `gfx_sprite_color`, `gfx_sprite_pattern_index`, hide/enable/status).
   - F18A palette writes (`gfx_palette_set`).

@@ -34,6 +34,8 @@ int gfx_setup_mode(int mode, int sprite_mode, int flags);
 int gfx_clear_mode(int color);
 int gfx_get_pixel_base(unsigned int base, int x, int y, int* color);
 int gfx_set_pixel_base(unsigned int base, int x, int y, int color, int op);
+int gfx_fill_span(int x1, int x2, int y, int color, int op);
+int gfx_paint_full(int x, int y, int target, int color, int op);
 
 #ifdef MYBANK
 DECLARE_BANKED(gfx_is_text_mode, BANK(14), int, bk_gfx_is_text_mode,
@@ -50,9 +52,15 @@ DECLARE_BANKED(gfx_clear_mode, BANK(16), int, bk_gfx_clear_mode,
 DECLARE_BANKED(gfx_get_pixel_base, BANK(10), int, bk_gfx_get_pixel_base,
                (unsigned int base, int x, int y, int* color),
                (base, x, y, color))
-DECLARE_BANKED(gfx_set_pixel_base, BANK(10), int, bk_gfx_set_pixel_base,
+DECLARE_BANKED(gfx_set_pixel_base, BANK(19), int, bk_gfx_set_pixel_base,
                (unsigned int base, int x, int y, int color, int op),
                (base, x, y, color, op))
+DECLARE_BANKED(gfx_fill_span, BANK(19), int, bk_gfx_fill_span,
+               (int x1, int x2, int y, int color, int op),
+               (x1, x2, y, color, op))
+DECLARE_BANKED(gfx_paint_full, BANK(19), int, bk_gfx_paint_full,
+               (int x, int y, int target, int color, int op),
+               (x, y, target, color, op))
 #endif
 
 #endif

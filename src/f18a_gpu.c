@@ -221,9 +221,14 @@ void f18a_gpu_blkcpy(unsigned int src, unsigned int dst, unsigned int len) {
     }
 }
 
-void f18a_gpu_blkfill(unsigned int dst, int value, unsigned int len) {
+int f18a_gpu_blkfill(unsigned int dst, int value, unsigned int len) {
     if (gpu_base_ready) {
+        int ok;
         gpu_write_byte(GPU_FILLBYTE, (unsigned char)value);
-        f18a_gpu_blkcpy_raw(GPU_FILLBYTE, dst, len, 1);
+        ok = f18a_gpu_blkcpy_raw(GPU_FILLBYTE, dst, len, 1) == GFX_OK;
+        /* Match vdpmemset's side effect: leave the VDP write address after the run. */
+        VDP_SET_ADDRESS_WRITE((dst + len) & 0x3FFF);
+        return ok;
     }
+    return 0;
 }

@@ -103,7 +103,8 @@ unsigned int f18a_gpu_get_entry(void);
 int gpu_push(unsigned int vram_src, unsigned int len, struct GpuFrame* frame);
 void gpu_pop(struct GpuFrame* frame);
 void f18a_gpu_blkcpy(unsigned int src, unsigned int dst, unsigned int len);
-void f18a_gpu_blkfill(unsigned int dst, int value, unsigned int len);
+int f18a_gpu_blkfill(unsigned int dst, int value, unsigned int len);
+int vdp_fill_fast(unsigned int addr, int value, int count);
 
 #ifdef MYBANK
 /* Public API lives in bank 0, which is the API bank. */
@@ -122,7 +123,8 @@ DECLARE_BANKED(f18a_gpu_get_entry, BANK(7), unsigned int, bk_f18a_gpu_get_entry,
 DECLARE_BANKED(gpu_push, BANK(7), int, bk_gpu_push, (unsigned int vram_src, unsigned int len, struct GpuFrame* frame), (vram_src, len, frame))
 DECLARE_BANKED_VOID(gpu_pop, BANK(7), bk_gpu_pop, (struct GpuFrame* frame), (frame))
 DECLARE_BANKED_VOID(f18a_gpu_blkcpy, BANK(7), bk_f18a_gpu_blkcpy, (unsigned int src, unsigned int dst, unsigned int len), (src, dst, len))
-DECLARE_BANKED_VOID(f18a_gpu_blkfill, BANK(7), bk_f18a_gpu_blkfill, (unsigned int dst, int value, unsigned int len), (dst, value, len))
+DECLARE_BANKED(f18a_gpu_blkfill, BANK(7), int, bk_f18a_gpu_blkfill, (unsigned int dst, int value, unsigned int len), (dst, value, len))
+DECLARE_BANKED(vdp_fill_fast, BANK(16), int, bk_vdp_fill_fast, (unsigned int addr, int value, int count), (addr, value, count))
 #endif
 
 #endif
