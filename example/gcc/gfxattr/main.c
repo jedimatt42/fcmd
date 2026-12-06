@@ -67,6 +67,7 @@ static void test_text80(void) {
 
     FC_CHECK_EQ(rc_screen, GFX_OK);
     FC_CHECK_EQ(info.width, 80);
+    FC_CHECK_EQ(info.height, 24);
     FC_CHECK(info.capabilities & GFX_CAP_TEXT);
     FC_CHECK(!(info.capabilities & GFX_CAP_ATTRIBUTES));
     FC_CHECK(!(info.capabilities & GFX_CAP_TILES));
@@ -131,10 +132,10 @@ int main(char* args) {
     text_pat = gfx_pattern_define(0, tile_data, 8);
 
     test_multicolor();
-    if (vdp == VDP_9938 || vdp == VDP_9958 || VDP_IS_F18A(vdp)) {
+    if (vdp == VDP_9938 || vdp == VDP_9958) {
         test_text80();
     } else {
-        FC_SKIP("TEXT80 requires V9938/V9958/F18A");
+        FC_SKIP("TEXT80 requires V9938/V9958");
     }
     if (VDP_IS_F18A(vdp)) {
         test_f18a_text();

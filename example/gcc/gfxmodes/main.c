@@ -20,6 +20,7 @@
 static const int modes[] = {
     GFX_MODE_GRAPHICS1,
     GFX_MODE_TEXT40,
+    GFX_MODE_TEXT80X26,
     GFX_MODE_GRAPHICS2,
     GFX_MODE_MULTICOLOR,
     GFX_MODE_GRAPHICS3,
@@ -31,7 +32,10 @@ static const int modes[] = {
     GFX_MODE_YJK_YAE,
     GFX_MODE_YJK_RGB,
     GFX_MODE_YJK,
-    GFX_MODE_F18A_TEXT80X30
+    GFX_MODE_F18A_TEXT80X24,
+    GFX_MODE_F18A_TEXT80X30,
+    GFX_MODE_F18A_TEXT80X48,
+    GFX_MODE_F18A_TEXT80X60
 };
 
 #define NMODES ((int)(sizeof(modes) / sizeof(modes[0])))
@@ -59,7 +63,11 @@ static int is_yjk(int mode) {
 
 static int is_text(int mode) {
     return mode == GFX_MODE_TEXT40 || mode == GFX_MODE_TEXT80 ||
-           mode == GFX_MODE_F18A_TEXT80X30;
+           mode == GFX_MODE_TEXT80X26 ||
+           mode == GFX_MODE_F18A_TEXT80X24 ||
+           mode == GFX_MODE_F18A_TEXT80X30 ||
+           mode == GFX_MODE_F18A_TEXT80X48 ||
+           mode == GFX_MODE_F18A_TEXT80X60;
 }
 
 static int expected_supported(int mode, int vdp) {
@@ -68,8 +76,8 @@ static int expected_supported(int mode, int vdp) {
         return vdp == VDP_9918 || vdp == VDP_9938 || vdp == VDP_9958 ||
                VDP_IS_F18A(vdp);
     }
-    if (mode == GFX_MODE_TEXT80) {
-        return vdp == VDP_9938 || vdp == VDP_9958 || VDP_IS_F18A(vdp);
+    if (mode == GFX_MODE_TEXT80 || mode == GFX_MODE_TEXT80X26) {
+        return vdp == VDP_9938 || vdp == VDP_9958;
     }
     if (mode >= GFX_MODE_GRAPHICS3 && mode <= GFX_MODE_GRAPHICS7) {
         return vdp == VDP_9938 || vdp == VDP_9958;
@@ -77,7 +85,15 @@ static int expected_supported(int mode, int vdp) {
     if (is_yjk(mode)) {
         return vdp == VDP_9958;
     }
-    return mode == GFX_MODE_F18A_TEXT80X30 && VDP_IS_F18A(vdp);
+    if (mode == GFX_MODE_F18A_TEXT80X24 ||
+        mode == GFX_MODE_F18A_TEXT80X30) {
+        return VDP_IS_F18A(vdp);
+    }
+    if (mode == GFX_MODE_F18A_TEXT80X48 ||
+        mode == GFX_MODE_F18A_TEXT80X60) {
+        return vdp == VDP_PICO9918;
+    }
+    return 0;
 }
 
 static int expected_caps(int mode) {
@@ -86,6 +102,7 @@ static int expected_caps(int mode) {
         return GFX_CAP_TILES;
     case GFX_MODE_TEXT40:
     case GFX_MODE_TEXT80:
+    case GFX_MODE_TEXT80X26:
         return GFX_CAP_TEXT;
     case GFX_MODE_GRAPHICS2:
     case GFX_MODE_MULTICOLOR:
@@ -105,6 +122,10 @@ static int expected_caps(int mode) {
         return GFX_CAP_PIXELS | GFX_CAP_LINES | GFX_CAP_CIRCLES |
                GFX_CAP_PAINT | GFX_CAP_COPY | GFX_CAP_YJK;
     case GFX_MODE_F18A_TEXT80X30:
+    case GFX_MODE_F18A_TEXT80X24:
+        return GFX_CAP_TEXT | GFX_CAP_ATTRIBUTES | GFX_CAP_TILES;
+    case GFX_MODE_F18A_TEXT80X48:
+    case GFX_MODE_F18A_TEXT80X60:
         return GFX_CAP_TEXT | GFX_CAP_ATTRIBUTES | GFX_CAP_TILES;
     default:
         return 0;
@@ -123,17 +144,24 @@ static const char* mode_name(int mode) {
     case GFX_MODE_GRAPHICS6:      return "GRAPHICS6";
     case GFX_MODE_GRAPHICS7:      return "GRAPHICS7";
     case GFX_MODE_TEXT80:         return "TEXT80";
+    case GFX_MODE_TEXT80X26:      return "TEXT80X26";
     case GFX_MODE_YJK_YAE:        return "YJK_YAE";
     case GFX_MODE_YJK_RGB:        return "YJK_RGB";
     case GFX_MODE_YJK:            return "YJK";
     case GFX_MODE_F18A_TEXT80X30: return "F18A_TEXT80X30";
+    case GFX_MODE_F18A_TEXT80X24: return "F18A_TEXT80X24";
+    case GFX_MODE_F18A_TEXT80X48: return "F18A_TEXT80X48";
+    case GFX_MODE_F18A_TEXT80X60: return "F18A_TEXT80X60";
     default:                      return "?";
     }
 }
 
 static int sprite_for(int mode) {
-    return mode == GFX_MODE_F18A_TEXT80X30 ? GFX_SPRITE_16X16
-                                           : GFX_SPRITE_8X8;
+    return (mode == GFX_MODE_F18A_TEXT80X24 ||
+            mode == GFX_MODE_F18A_TEXT80X30 ||
+            mode == GFX_MODE_F18A_TEXT80X48 ||
+            mode == GFX_MODE_F18A_TEXT80X60) ? GFX_SPRITE_16X16
+                                             : GFX_SPRITE_8X8;
 }
 
 static int pick_color(int mode, struct GfxInformation* info) {
@@ -245,6 +273,13 @@ static void run_mode(int mode, int vdp, int supported) {
         gfx_get_info(&mi);
         got_mode = mi.mode;
         caps = mi.capabilities;
+        if (mode == GFX_MODE_TEXT80 || mode == GFX_MODE_F18A_TEXT80X24) {
+            FC_CHECK_EQ(mi.width, 80);
+            FC_CHECK_EQ(mi.height, 24);
+        } else if (mode == GFX_MODE_TEXT80X26) {
+            FC_CHECK_EQ(mi.width, 80);
+            FC_CHECK_EQ(mi.height, 26);
+        }
         {
             int fg = (mi.colors > 15) ? COLOR_WHITE
                                       : (mi.colors > 1 ? mi.colors - 1
@@ -337,7 +372,15 @@ static void test_errors(int vdp) {
                 GFX_ERR_UNSUPPORTED);
 
     if (VDP_IS_F18A(vdp)) {
+        FC_CHECK_EQ(gfx_screen(GFX_MODE_F18A_TEXT80X24, GFX_SPRITE_8X8, 0),
+                    GFX_ERR_UNSUPPORTED);
         FC_CHECK_EQ(gfx_screen(GFX_MODE_F18A_TEXT80X30, GFX_SPRITE_8X8, 0),
+                    GFX_ERR_UNSUPPORTED);
+    }
+    if (vdp == VDP_PICO9918) {
+        FC_CHECK_EQ(gfx_screen(GFX_MODE_F18A_TEXT80X48, GFX_SPRITE_8X8, 0),
+                    GFX_ERR_UNSUPPORTED);
+        FC_CHECK_EQ(gfx_screen(GFX_MODE_F18A_TEXT80X60, GFX_SPRITE_8X8, 0),
                     GFX_ERR_UNSUPPORTED);
     }
 

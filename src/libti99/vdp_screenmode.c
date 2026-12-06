@@ -40,27 +40,3 @@ void vdp_screen_mode_changed(int mode) {
 		bk_set_text_scroll();
 	}
 }
-
-int vdp_screenmode(int mode) {
-	switch (mode) {
-	case VDP_SCREENMODE_GRAPHICS:
-		set_graphics(VDP_SPR_8x8);
-		return gUnblank;
-	case VDP_SCREENMODE_TEXT:
-		set_text();
-		return gUnblank;
-	case VDP_SCREENMODE_TEXT80:
-		set_text80();
-		return gUnblank;
-	case VDP_SCREENMODE_TEXT80X30:
-		set_text80x30_color();
-		return gUnblank;
-	case VDP_SCREENMODE_TEXT80X48:
-		set_text80_color(48);
-		return gUnblank;
-	case VDP_SCREENMODE_TEXT80X60:
-		set_text80_color(60);
-		return gUnblank;
-	}
-	return gUnblank;
-}

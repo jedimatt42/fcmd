@@ -14,16 +14,17 @@
 #define GFX_MODE_GRAPHICS5       6
 #define GFX_MODE_GRAPHICS6       7
 #define GFX_MODE_GRAPHICS7       8
-#define GFX_MODE_TEXT80          9
+#define GFX_MODE_TEXT80          9  /* Standard V9938/V9958 80x24, no F18A ECM. */
 #define GFX_MODE_YJK_YAE         10
 #define GFX_MODE_YJK_RGB         11
 #define GFX_MODE_YJK             12
 #define GFX_MODE_F18A_TEXT80X30  13
-/* Reported by gfx_get_info for the shell's 80-column attribute layouts.
- * Select these with the `height` command; gfx_screen() does not accept them. */
+/* F18A attribute text layouts, using F18A ECM. */
 #define GFX_MODE_F18A_TEXT80X24  14
 #define GFX_MODE_F18A_TEXT80X48  15
 #define GFX_MODE_F18A_TEXT80X60  16
+/* Standard V9938/V9958 80x26 Text80, without F18A ECM. */
+#define GFX_MODE_TEXT80X26       17
 
 /* Screen setup flags. */
 #define GFX_SCREEN_INTERLACED    0x0001

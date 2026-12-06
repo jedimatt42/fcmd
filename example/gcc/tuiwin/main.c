@@ -13,7 +13,7 @@
  *
  * Modes:
  *   TEXT40          - always available
- *   TEXT80          - V9938/V9958/F18A only
+ *   TEXT80          - V9938/V9958 only (80x24, no F18A ECM)
  *   F18A_TEXT80X30  - F18A only; per-character window colors
  */
 
@@ -172,10 +172,10 @@ int main(char* args) {
     FC_CHECK_EQ(oom, 0);
 
     test_text40();
-    if (vdp == VDP_9938 || vdp == VDP_9958 || VDP_IS_F18A(vdp)) {
+    if (vdp == VDP_9938 || vdp == VDP_9958) {
         test_text80();
     } else {
-        FC_SKIP("TEXT80 requires V9938/V9958/F18A");
+        FC_SKIP("TEXT80 requires V9938/V9958");
     }
     if (VDP_IS_F18A(vdp)) {
         test_f18a_text();

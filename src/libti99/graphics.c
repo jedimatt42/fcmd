@@ -28,6 +28,7 @@ static const unsigned char gfx_default_palette[32] = {
 
 int gfx_is_text_mode(int mode) {
     return mode == GFX_MODE_TEXT40 || mode == GFX_MODE_TEXT80 ||
+           mode == GFX_MODE_TEXT80X26 ||
            mode == GFX_MODE_F18A_TEXT80X24 ||
            mode == GFX_MODE_F18A_TEXT80X30 ||
            mode == GFX_MODE_F18A_TEXT80X48 ||
@@ -56,15 +57,28 @@ static int mode_supported(int mode) {
         return vdp_type == VDP_9918 || vdp_type == VDP_9938 ||
                vdp_type == VDP_9958 || vdp_type == VDP_F18A;
     }
-    if (mode == GFX_MODE_TEXT80) {
-        return vdp_type == VDP_9938 || vdp_type == VDP_9958 ||
-               vdp_type == VDP_F18A;
+    if (mode == GFX_MODE_TEXT80 || mode == GFX_MODE_TEXT80X26) {
+        return vdp_type == VDP_9938 || vdp_type == VDP_9958;
     }
     if (mode >= GFX_MODE_GRAPHICS3 && mode <= GFX_MODE_GRAPHICS7) {
         return vdp_type == VDP_9938 || vdp_type == VDP_9958;
     }
     if (gfx_is_yjk_mode(mode)) return vdp_type == VDP_9958;
-    return mode == GFX_MODE_F18A_TEXT80X30 && vdp_type == VDP_F18A;
+    if (mode == GFX_MODE_F18A_TEXT80X24 ||
+        mode == GFX_MODE_F18A_TEXT80X30) return vdp_type == VDP_F18A;
+    if (mode == GFX_MODE_F18A_TEXT80X48 ||
+        mode == GFX_MODE_F18A_TEXT80X60) {
+        // 48/60-row attribute text needs the PICO9918 M5 extension.
+        return vdp_type == VDP_F18A && vdp_pico9918;
+    }
+    return 0;
+}
+
+static int requires_16x16_sprites(int mode) {
+    return mode == GFX_MODE_F18A_TEXT80X24 ||
+           mode == GFX_MODE_F18A_TEXT80X30 ||
+           mode == GFX_MODE_F18A_TEXT80X48 ||
+           mode == GFX_MODE_F18A_TEXT80X60;
 }
 
 static int valid_sprite_mode(int mode) {
@@ -74,7 +88,7 @@ static int valid_sprite_mode(int mode) {
 
 int gfx_screen(int mode, int sprite_mode, int flags) {
     if (!valid_sprite_mode(sprite_mode)) return GFX_ERR_INVALID;
-    if (mode == GFX_MODE_F18A_TEXT80X30 &&
+    if (requires_16x16_sprites(mode) &&
         !(sprite_mode & GFX_SPRITE_16X16)) return GFX_ERR_UNSUPPORTED;
     if (!mode_supported(mode)) return GFX_ERR_UNSUPPORTED;
     if (flags & ~(GFX_SCREEN_INTERLACED | GFX_SCREEN_LOAD_FONT)) {

@@ -52,7 +52,8 @@ int gfx_get_info(struct GfxInformation* info) {
         if (displayWidth == 40) {
             gfx_info.mode = GFX_MODE_TEXT40;
         } else if (!attrs) {
-            gfx_info.mode = GFX_MODE_TEXT80;
+            gfx_info.mode = displayHeight == 24 ? GFX_MODE_TEXT80
+                                                : GFX_MODE_TEXT80X26;
         } else if (displayHeight == 24) {
             gfx_info.mode = GFX_MODE_F18A_TEXT80X24;
         } else if (displayHeight == 48) {

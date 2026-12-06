@@ -136,6 +136,10 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     enables the two sprites it needs.
     - `height 30` is allowed on the CaDD hybrid even though current CaDD
       firmware does not display T80x30 correctly; `height 24` recovers.
+  - `gfx_screen` explicitly selects the F18A ECM 80x24 attribute text mode,
+    and the PICO9918 80x48/80x60 modes, all requiring 16x16 sprites.
+  - `GFX_MODE_TEXT80` now selects standard V9938/V9958 Text80 at 80x24;
+    `GFX_MODE_TEXT80X26` selects the 80x26 variant. Neither uses F18A ECM.
   - `color` now keeps the selected foreground/background in ForceCommand's
     canonical text colors in every mode, so `width`, `height`, `f18a`, and
     `f18a lock` no longer reset them. Returning from an executable restores the

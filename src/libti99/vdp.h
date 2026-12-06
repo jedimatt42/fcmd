@@ -347,6 +347,8 @@ extern const unsigned int byte2hex[256];
 #define VDP_SCREENMODE_TEXT80X30   3
 #define VDP_SCREENMODE_TEXT80X48   4
 #define VDP_SCREENMODE_TEXT80X60   5
+#define VDP_SCREENMODE_TEXT80X26   6
+#define VDP_SCREENMODE_TEXT80X24_ECM 7
 
 // f18a specific utility
 // enable extended f18a VDP functions

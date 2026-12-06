@@ -13,7 +13,7 @@ graphics mode; the F18A per-character attribute display runs only on the F18A.
 2. For each available mode, in TEXT40 it prints `[OBSERVE] <MODE>...`, waits,
    enters the mode, draws, waits, returns to TEXT40, then prints the checks:
    - **MULTICOLOR** (every VDP): tile functions return `GFX_ERR_WRONG_MODE`.
-   - **TEXT80** (V9938/V9958/F18A only; otherwise `SKIP`): 80 columns, no
+   - **TEXT80** (V9938/V9958 only; otherwise `SKIP`): standard 80x24 text, no
      `GFX_CAP_TILES`/`GFX_CAP_ATTRIBUTES`; tile functions return
      `GFX_ERR_WRONG_MODE`.
    - **F18A_TEXT80X30** (F18A only; otherwise `SKIP`): 80×30 with

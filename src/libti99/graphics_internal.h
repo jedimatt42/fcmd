@@ -42,10 +42,10 @@ DECLARE_BANKED(gfx_is_yjk_mode, BANK(14), int, bk_gfx_is_yjk_mode,
                (int mode), (mode))
 DECLARE_BANKED(gfx_color_valid, BANK(14), int, bk_gfx_color_valid,
                (int color), (color))
-DECLARE_BANKED(gfx_setup_mode, BANK(1), int, bk_gfx_setup_mode,
+DECLARE_BANKED(gfx_setup_mode, BANK(16), int, bk_gfx_setup_mode,
                (int mode, int sprite_mode, int flags),
                (mode, sprite_mode, flags))
-DECLARE_BANKED(gfx_clear_mode, BANK(1), int, bk_gfx_clear_mode,
+DECLARE_BANKED(gfx_clear_mode, BANK(16), int, bk_gfx_clear_mode,
                (int color), (color))
 DECLARE_BANKED(gfx_get_pixel_base, BANK(10), int, bk_gfx_get_pixel_base,
                (unsigned int base, int x, int y, int* color),

@@ -69,7 +69,7 @@ named constants.
 #define GFX_MODE_GRAPHICS5       6
 #define GFX_MODE_GRAPHICS6       7
 #define GFX_MODE_GRAPHICS7       8
-#define GFX_MODE_TEXT80          9
+#define GFX_MODE_TEXT80          9  /* Standard V9938/V9958 80x24, no F18A ECM. */
 
 /* V9958-only modes */
 #define GFX_MODE_YJK_YAE         10
@@ -79,11 +79,12 @@ named constants.
 /* F18A text extension */
 #define GFX_MODE_F18A_TEXT80X30  13
 
-/* Reported by gfx_get_info for the 80-column attribute layouts selected by
- * the shell's `height` command. gfx_screen() does not accept these. */
+/* F18A attribute text layouts, using F18A ECM. */
 #define GFX_MODE_F18A_TEXT80X24  14
 #define GFX_MODE_F18A_TEXT80X48  15
 #define GFX_MODE_F18A_TEXT80X60  16
+/* Standard V9938/V9958 80x26 Text80, without F18A ECM. */
+#define GFX_MODE_TEXT80X26       17
 ```
 
 ### Mode Characteristics
@@ -99,18 +100,22 @@ named constants.
 | `GFX_MODE_GRAPHICS5` | 512x212 pixels | 4 | V9938, V9958 | Wide bitmap graphics |
 | `GFX_MODE_GRAPHICS6` | 512x212 pixels | 16 | V9938, V9958 | Wide bitmap graphics |
 | `GFX_MODE_GRAPHICS7` | 256x212 pixels | 256 | V9938, V9958 | 256-color graphics |
-| `GFX_MODE_TEXT80` | 80x24/26 characters | 16 global | V9938, V9958, F18A | Wide text |
+| `GFX_MODE_TEXT80` | 80x24 characters | 16 global | V9938, V9958 | Yamaha Text80, no F18A ECM |
 | `GFX_MODE_YJK_YAE` | 256x212 pixels | V9958 YJK/YAE | V9958 | V9958 color graphics |
 | `GFX_MODE_YJK_RGB` | 256x212 pixels | V9958 YJK/RGB | V9958 | V9958 color graphics |
 | `GFX_MODE_YJK` | 256x212 pixels | V9958 YJK | V9958 | V9958 color graphics |
 | `GFX_MODE_F18A_TEXT80X30` | 80x30 characters | Per-character | F18A | F18A text |
-| `GFX_MODE_F18A_TEXT80X24` | 80x24 characters | Per-character | F18A | F18A text |
+| `GFX_MODE_F18A_TEXT80X24` | 80x24 characters | Per-character | F18A | F18A ECM text |
 | `GFX_MODE_F18A_TEXT80X48` | 80x48 characters | Per-character | PICO9918 | PICO9918 text |
 | `GFX_MODE_F18A_TEXT80X60` | 80x60 characters | Per-character | PICO9918 | PICO9918 text |
+| `GFX_MODE_TEXT80X26` | 80x26 characters | 16 global | V9938, V9958 | Yamaha Text80, no F18A ECM |
 
-The `GFX_MODE_F18A_TEXT80X24`, `GFX_MODE_F18A_TEXT80X48`, and
-`GFX_MODE_F18A_TEXT80X60` values are report-only: use the shell `height`
-command to select the layout. `gfx_screen()` does not accept them.
+`GFX_MODE_TEXT80` selects the standard 80x24 V9938/V9958 Text80 layout;
+`GFX_MODE_TEXT80X26` selects the standard 80x26 layout. Neither uses F18A ECM.
+`GFX_MODE_F18A_TEXT80X24` selects the F18A ECM attribute layout directly.
+`gfx_screen()` accepts `GFX_MODE_F18A_TEXT80X48` and
+`GFX_MODE_F18A_TEXT80X60` on a PICO9918; all three F18A attribute modes require
+`GFX_SPRITE_16X16`.
 
 `GFX_MODE_GRAPHICS1` is a tile mode, not a pixel framebuffer. Pixel routines
 called in this mode return `GFX_ERR_WRONG_MODE`; use `gfx_pattern_define`,
@@ -122,8 +127,10 @@ therefore 64x48 even though the VDP output is 256x192.
 The V9938 and V9958 share the V9938 bitmap modes. V9958-only YJK modes must
 return `GFX_ERR_UNSUPPORTED` on a V9938.
 
-The F18A supports the four TMS9918A-compatible modes, the existing 40-column
-and 80-column text modes, and `GFX_MODE_F18A_TEXT80X30`. It does not claim the
+The F18A supports the four TMS9918A-compatible modes, 40-column text, and
+`GFX_MODE_F18A_TEXT80X24` /
+`GFX_MODE_F18A_TEXT80X30`. A PICO9918 also supports
+`GFX_MODE_F18A_TEXT80X48` and `GFX_MODE_F18A_TEXT80X60`. Neither claims the
 Yamaha bitmap or YJK modes in this API.
 
 ## Sprite Constants

@@ -1,5 +1,5 @@
 #include "banks.h"
-#define MYBANK BANK(1)
+#define MYBANK BANK(16)
 
 #include "graphics_internal.h"
 #include "detect_vdp.h"
@@ -22,7 +22,7 @@ static void reload_charset(void) {
 }
 
 /*
- * Same-bank helper (this module runs in BANK(1)); it is called only from the
+ * Same-bank helper (this module runs in BANK(16)); it is called only from the
  * mode setup routines below, so it does not need to be a banked call. Keeping
  * it local avoids passing nine arguments through the bank trampoline, which
  * cannot carry stack arguments (F7).
@@ -241,27 +241,32 @@ static int setup_multicolor(void) {
     return GFX_OK;
 }
 
-static int setup_text80(void) {
-    bk_vdp_screenmode(VDP_SCREENMODE_TEXT80);
-#ifdef _CLASSIC_99
-    displayHeight = 24;
-#else
-    displayHeight = 26;
-#endif
+static int setup_text80_height(int mode, int height, int vdp_mode) {
+    bk_vdp_screenmode(vdp_mode);
     displayWidth = 80;
-    gfx_set_mode_info(GFX_MODE_TEXT80, displayWidth, displayHeight,
-                         displayWidth, displayHeight, 16, GFX_COLOR_INDEXED,
+    displayHeight = height;
+    gfx_set_mode_info(mode, 80, height, 80, height, 16, GFX_COLOR_INDEXED,
                          GFX_CAP_TEXT, 1);
     reload_charset();
     bk_term_cls();
     return GFX_OK;
 }
 
-static int setup_text80x30(void) {
-    bk_vdp_screenmode(VDP_SCREENMODE_TEXT80X30);
+static int setup_text80(void) {
+    return setup_text80_height(GFX_MODE_TEXT80, 24,
+                               VDP_SCREENMODE_TEXT80);
+}
+
+static int setup_text80x26(void) {
+    return setup_text80_height(GFX_MODE_TEXT80X26, 26,
+                               VDP_SCREENMODE_TEXT80X26);
+}
+
+static int setup_text80_color(int mode, int height, int vdp_mode) {
+    bk_vdp_screenmode(vdp_mode);
     displayWidth = 80;
-    displayHeight = 30;
-    gfx_set_mode_info(GFX_MODE_F18A_TEXT80X30, 80, 30, 80, 30, 16,
+    displayHeight = height;
+    gfx_set_mode_info(mode, 80, height, 80, height, 16,
                          GFX_COLOR_ATTRIBUTES, GFX_CAP_TEXT | GFX_CAP_ATTRIBUTES |
                          GFX_CAP_TILES | GFX_CAP_SPRITES | GFX_CAP_SPRITE_STATUS |
                          GFX_CAP_F18A_GPU,
@@ -269,6 +274,26 @@ static int setup_text80x30(void) {
     reload_charset();
     bk_term_cls();
     return GFX_OK;
+}
+
+static int setup_text80x30(void) {
+    return setup_text80_color(GFX_MODE_F18A_TEXT80X30, 30,
+                              VDP_SCREENMODE_TEXT80X30);
+}
+
+static int setup_f18a_text80x24(void) {
+    return setup_text80_color(GFX_MODE_F18A_TEXT80X24, 24,
+                              VDP_SCREENMODE_TEXT80X24_ECM);
+}
+
+static int setup_text80x48(void) {
+    return setup_text80_color(GFX_MODE_F18A_TEXT80X48, 48,
+                              VDP_SCREENMODE_TEXT80X48);
+}
+
+static int setup_text80x60(void) {
+    return setup_text80_color(GFX_MODE_F18A_TEXT80X60, 60,
+                              VDP_SCREENMODE_TEXT80X60);
 }
 
 static int setup_yamaha_bitmap(int mode, int flags) {
@@ -400,12 +425,20 @@ int gfx_setup_mode(int mode, int sprite_mode, int flags) {
     // The F18A is locked by gfx_screen() before dispatch; mode setup routines
     // are responsible for unlocking it again if they need enhanced registers.
     if (mode == GFX_MODE_TEXT40 || mode == GFX_MODE_TEXT80 ||
-        mode == GFX_MODE_F18A_TEXT80X30) {
+        mode == GFX_MODE_TEXT80X26 ||
+        mode == GFX_MODE_F18A_TEXT80X24 ||
+        mode == GFX_MODE_F18A_TEXT80X30 ||
+        mode == GFX_MODE_F18A_TEXT80X48 ||
+        mode == GFX_MODE_F18A_TEXT80X60) {
         // text setups install their own vdpchar/scrn_scroll
         int result;
         if (mode == GFX_MODE_TEXT40) result = setup_text40();
         else if (mode == GFX_MODE_TEXT80) result = setup_text80();
-        else result = setup_text80x30();
+        else if (mode == GFX_MODE_TEXT80X26) result = setup_text80x26();
+        else if (mode == GFX_MODE_F18A_TEXT80X24) result = setup_f18a_text80x24();
+        else if (mode == GFX_MODE_F18A_TEXT80X30) result = setup_text80x30();
+        else if (mode == GFX_MODE_F18A_TEXT80X48) result = setup_text80x48();
+        else result = setup_text80x60();
         if (result == GFX_OK) {
             // The F18A lock/reboot at gfx_screen entry resets VR7; re-apply the
             // active text colors so the mode is visible before gfx_color is
