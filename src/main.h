@@ -4,6 +4,9 @@
 
 #define APP_VER "3.0"
 
+/* ForceCommand executable header magic: 0xFC00 | major version. */
+#define FC_EXE_MAGIC 0xFC03
+
 void cartmain();
 void initGlobals();
 void sleep(int jiffies);

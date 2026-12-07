@@ -1,5 +1,5 @@
     REF main
-    data 0xFCFD   ; valid Force Command binary
+    data fc_magic   ; valid Force Command binary
     data 0x800A   ; SAMS page count; bit 15 marks the extended header
     data 0xFCFC   ; screen is left in a safe state
     data main

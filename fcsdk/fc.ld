@@ -1,3 +1,4 @@
+fc_magic = 0xFC03;
 memcpy = 0x2008;
 memset = 0x200c;
 __adddf3 = 0x2010;

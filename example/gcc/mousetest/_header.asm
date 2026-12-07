@@ -1,5 +1,5 @@
     REF main
-    data 0xFCFD   ; Flag for valid Force Command binary
+    data fc_magic   ; Flag for valid Force Command binary
     data 0x8000   ; SAMS page count; bit 15 marks the extended header
     data 0x0000   ; Uses the screen and sprites; let ForceCommand restore it
     data main     ; program start address

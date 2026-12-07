@@ -9,6 +9,7 @@ XDM99?=$(shell which xdm99.py)
 FNAME=FCMD
 
 VER:=$(shell grep "\#define APP_VER" src/main.h | cut -d '"' -f2)
+FC_MAGIC:=$(shell grep "\#define FC_EXE_MAGIC" src/main.h | cut -d ' ' -f3)
 
 SUPPORT=FC/BOOT FC/LOAD FC/FCMD FC/FCMDXB FC/BIN/DISKIMAGE FC/BIN/FCARC FC/BIN/FCUNARC FC/BIN/FCMENU FC/BIN/FTP FC/BIN/SAMPLE FC/BIN/SAY FC/BIN/TELNET FC/BIN/VIRGIL99 FC/BIN/FONT FC/BIN/MDOSANSI FC/BIN/MDOSFONT FC/BIN/MSXFONT FC/BIN/FCMDANSI FC/BIN/CHARSET
 
@@ -245,8 +246,9 @@ $(OBJ_DIR)/api.o: $(OBJ_DIR)/api.asm | $(OBJ_DIR)
 	cd $(OBJ_DIR); $(GAS) $(ASFLAGS) $(abspath $<) -o api.o
 
 # fcsdk linkfile — symbols for client programs
-$(BUILD_DIR)/fcsdk.linkfile: $(BUILD_DIR)/$(FNAME).elf
-	( echo -n "memcpy = 0x"; grep gcc_memcpy $(BUILD_DIR)/mapfile | egrep -v '\.' | sed 's/^\s*0x0*\([0-9a-f]*\) *gcc_memcpy/\1;/' ) > $@
+$(BUILD_DIR)/fcsdk.linkfile: $(BUILD_DIR)/$(FNAME).elf src/main.h
+	( echo "fc_magic = $(FC_MAGIC);" ) > $@
+	( echo -n "memcpy = 0x"; grep gcc_memcpy $(BUILD_DIR)/mapfile | egrep -v '\.' | sed 's/^\s*0x0*\([0-9a-f]*\) *gcc_memcpy/\1;/' ) >> $@
 	( echo -n "memset = 0x"; grep gcc_memset $(BUILD_DIR)/mapfile | egrep -v '\.' | sed 's/^\s*0x0*\([0-9a-f]*\) *gcc_memset/\1;/' ) >> $@
 	( echo -n "__adddf3 = 0x"; grep gcc_adddf3 $(BUILD_DIR)/mapfile | egrep -v '\.' | sed 's/^\s*0x0*\([0-9a-f]*\) *gcc_adddf3/\1;/' ) >> $@
 	( echo -n "__subdf3 = 0x"; grep gcc_subdf3 $(BUILD_DIR)/mapfile | egrep -v '\.' | sed 's/^\s*0x0*\([0-9a-f]*\) *gcc_subdf3/\1;/' ) >> $@

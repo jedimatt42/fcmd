@@ -30,7 +30,7 @@ int checkFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename, st
 int loadPagedFormat(struct DeviceServiceRoutine* dsr, int iocode, char* filename, struct AddInfo* addInfoPtr, int pages);
 
 
-#define BIN 0xFCFD
+#define BIN FC_EXE_MAGIC
 #define SCREEN_SAFE 0xFCFC
 #define SCRIPT 0x0001
 

@@ -1,5 +1,5 @@
     REF main
-    data 0xFCFD
+    data fc_magic
     data 0x8000   ; SAMS page count; bit 15 marks the extended header
     data 0x0000
     data main
