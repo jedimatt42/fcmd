@@ -64,7 +64,7 @@ b0_hello.c looks pretty normal... it includes the alt.h header file to get the s
 #include "alt.h"
 
 int main(char* args) {
-  fc_tputs("Hello\n");
+  term_puts("Hello\n");
   alt();
   return 0;
 }
@@ -76,7 +76,7 @@ b1_alt.c is defining the alt() function using the FC_SAMS macro. This actually d
 #include <fc_api.h>
 
 void FC_SAMS(1, alt()) {
-  fc_tputs("alt Hello\n");
+  term_puts("alt Hello\n");
   return;
 }
 ```

@@ -1,88 +1,159 @@
-# Force Command Environment Variables
+# ForceCommand Environment Variables
 
-## System Variables
+Variable names are case insensitive and may be up to 10 characters. Values may
+be up to 80 characters. Set a variable by assigning it a value:
+
+```text
+NAME1=FLINSTONE
+```
+
+Use variables in commands with `$NAME` or `$(NAME)`. Substitutions are processed
+before assignment, so `A=$B` stores the expanded value.
+
+The `env` command lists all variables and their values. Command aliases are
+managed with the separate [`alias`](Commands.md#aliases) command.
+
+## System variables
+
+### BACKSPACE
+
+Control what FCTN-S (left arrow) does while editing a command line or a
+filename.
+
+* `true` — delete the character to the left
+* `false` — move the cursor left without deleting
+
+```text
+BACKSPACE=false
+```
 
 ### CLOCK
 
-Set the device for reading date and time.
+Select the clock used by `date`, the display bar, and the `\t` prompt escape.
 
-`CLOCK` may be set to one of the following values:
+Supported values:
 
-* PI.CLOCK - TIPI network time
-* CLOCK - Corcomp compatible clock
-* IDE.TIME - IDE controller running Fred Kaal's DSR
-* MBP - MBP and MBPII real time clock boards
+* `PI.CLOCK` — TIPI network time (default)
+* `CLOCK` — CorComp-compatible clock
+* `IDE.TIME` — IDE controller running Fred Kaal's DSR
+* `MBP` — MBP and MBPII real-time clock boards
 
-An attempt is made to auto-detect the clock on startup. If it succeeds, the
-`CLOCK` variable will be set. If you have more than one clock, this may still
-be overridden by setting the variable.
+ForceCommand auto-detects a clock at startup and sets `CLOCK` if it finds one.
+If more than one clock is present, set the variable to choose one.
 
-Note: MBP/MBPII is limited, and does not track current year.
+Note: MBP/MBPII support is limited and does not track the current year.
+
+### FCTMP
+
+The directory used for the temporary DV80 files passed between pipeline stages.
+It defaults to the current directory. A trailing `.` is added if missing.
+Trailing periods can be omitted in path settings.
+
+```text
+FCTMP=TIPI.TMP.
+```
+
+The temporary files are named `FCPIPE0` and `FCPIPE1`, and are removed when
+consumed or when the pipeline ends. The resolved path must fit in a variable
+value (80 characters).
+
+See [Shell Features](Shell.md#pipelines) for pipelines.
 
 ### FONT
 
-Set FONT to the pathname of a FONT file to load. These should be PROGRAM image files with no header, starting at character ascii code 0. 
+The character set file loaded when a text screen mode is initialized. The value
+is a file path. If it is not set, `TIPI.FC.FCFONT` is used. If the file cannot
+be loaded, the console ROM font is used.
 
-When the screen display mode is setup, such as when changing widths or running a program like VIRGIL99 that forces 80 column mode, then the font in the specified file is loaded. If there is an error loading that font, then the default ForceCommand font from ROM is loaded. If the FONT environment variable isn't specified, the default pathname of `TIPI.FC.FCFONT` is used.
-
-example:
-
-```
+```text
 FONT=TIPI.FC.MDOSANSI
 ```
 
-Force Command includes 2 font files, and the built in font. You can load XB256 type fonts with the executable `FC.BIN.FONT` `/w` option, and then save back out as a file for use with the `FONT` environment varialbe using the `FC.BIN.FONT` `/s` option.
+ForceCommand ships several fonts in `FC/BIN`, including `FCMDANSI`, `MDOSANSI`,
+`MDOSFONT`, and `MSXFONT`. The [`FONT`](font.md) utility can load XB256-format
+fonts and save character patterns back to a PROGRAM image file.
 
 ### PATH
 
-Define the search path for scripts and executables used when the given command is not a built-in command.
+The search path for scripts and external executables when a command is not a
+built-in. Entries are separated by `;` and are usually device or directory
+paths. A trailing period is optional.
 
-Path entries are separated by a semicolon `;` and should be full devicename and directory paths ending in a period. Force Command paths with crubase prefix is also supported.
-
-(Update: the trailing `.` period is now optional.)
-
-```
+```text
 PATH=DSK5.;TIPI.BIN.;TIPI.FC.BIN;1000.DSK4.;
 ```
 
+### PIPEIN
+
+Set by pipelines to the full path of the DV80 file produced by the previous
+stage. Read it with `$PIPEIN`:
+
+```text
+dir | type $PIPEIN
+dir | more
+```
+
+It is cleared when the pipeline finishes.
+
 ### PROMPT
 
-Allows customization of interactive command prompt. Various escape codes allow substitution of specific values.
+Customize the interactive command prompt. The default pattern is:
 
-| Code | Description |
-| ---- | ----------- |
-| \c | crubase followed by a '.'
-| \p | drive and directory (includes trailing '.')
-| \b | backspace
-| \g | greater than symbol '>' (this is escaped in MS-DOS cause they support redirects... maybe someday I will too)
-| \n | new line
-| \r | pipe `|` (cause MS-DOS supports process redirects... maybe late 2021 for me)
-| \s | space ' '
-| \t | 12 hour clock with am/pm (hint if you don't want the AM PM, use 2 backspaces)
-
-Example:
-
-```
-PROMPT=\p\g
+```text
+[\c\p]\n$\s
 ```
 
-produces a prompt like:
+which produces:
 
-```
-DSK1.>
-```
-
-If not set, the prompt behaves like it is set to `[\c\p]\n$\s`, which looks like:
-
-```
+```text
 [1100.DSK1.]
 $
 ```
 
+Escape codes:
+
+| Code | Description |
+| ---- | ----------- |
+| `\c` | CRU base followed by `.` |
+| `\p` | drive and directory, including the trailing `.` |
+| `\b` | backspace |
+| `\g` | greater-than symbol `>` |
+| `\n` | new line |
+| `\r` | pipe character `\|` |
+| `\s` | space |
+| `\t` | 12-hour clock with AM/PM |
+
+Example:
+
+```text
+PROMPT=\p\g
+```
+
+produces:
+
+```text
+DSK1.>
+```
+
+### STATUS
+
+Updated after every command with its exit status. `0` means success. In a
+pipeline, `STATUS` holds the first nonzero stage status. External programs can
+set it with `exit(n)`.
+
+See [Shell Features](Shell.md#command-status).
+
 ### XBMOD
 
-Control module loaded by XB command. See [XB](Commands.md#run-xb-program) for usage details.
+Override the FinalGROM module name used by the `xb` command. The default is
+`TIXB_G`, and the name is converted to uppercase.
+
+See [XB](Commands.md#run-xb-program).
 
 ### XBADDR
 
-Control module entry point for XB command. See [XB](Commands.md#run-xb-program) for usage details.
+Override the GROM start address used by the `xb` command. The value is decimal.
+The default is `25458` (`0x6372`), the start address of standard TI Extended
+BASIC 110.
+
+See [XB](Commands.md#run-xb-program).

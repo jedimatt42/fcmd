@@ -1,5 +1,22 @@
 # Change Log
 
+## ver 3.0 - unreleased
+
+See the full [ForceCommand 3.0 changelog](ChangeLog-3.0.md). Highlights:
+
+* SAMS memory is now required; at least 128 KB is needed and plain 32K systems
+  are no longer supported.
+* Script comments (`REM`, `::`), leading-colon labels (`:name`), and command
+  aliases.
+* Output redirection (`>`, `>>`), pipelines (`|`), the `more` paging command,
+  and command exit status in `STATUS`.
+* New `f18a` and `height` commands, PICO9918 detection, and 80×48/80×60 modes.
+* Console ROM replacement build (`FCMD_0000.bin` plus patched `FCMDG1.bin`)
+  and a 256 KB cartridge image.
+* ForceCommand 3.0 API (209 functions): new graphics, text UI, sound, mouse,
+  and F18A GPU APIs. It is not source or binary compatible with 2.x; rebuild
+  all executables against the v3 SDK.
+
 ## ver 2.0 - December 31, 2021 -
 
 - Small usabliity fix to reset the SAMS pages when launching software other than Force Command executables. 

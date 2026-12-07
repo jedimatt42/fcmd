@@ -1,880 +1,370 @@
-# Force Command API Functions
-
-## fc_tputc - write single character to terminal
-
-API_ID: 0x0
-
-Signature: `void fc_tputc(int c)`
-
-Output a single character to the ANSI soft terminal. See section [ANSI Terminal](APIGuide.md#ansi-terminal) for details on how terminal interprets characters.
-
-- int c - character to display - byte value in LSB
-
-## fc_tputs - write string to terminal
-
-API_ID: 0x1
-
-Signature `void fc_tputs(const char* str)`
-
-Output the sequence of characters in the null terminated c-string 'str'. See section [ANSI Terminal](APIGuide.md#ansi-terminal) for details on how terminal interprets characters.
-
-- const char* str - address of 0 terminated byte sequence to display
-
-## fc_getstr - read string from terminal input
-
-API_ID: 0x2
-
-Signature `void fc_getstr(char* var, int limit, int backspace)`
-
-Read text input from user. The cursor appears at the current screen location.
-
-- char* var - the buffer to receive user input into. If index 0 of the buffer is not 0, then the buffer is displayed for editing.
-- int limit - the maximum length of the buffer `var`
-- int backspace - if 0, the left arrow moves without erasing. if 1, left arrow acts as backspace.
-
-## fc_kscan - scan keyboard for keypress
-
-API_ID: 0x3
-
-Signature `unsigned int fc_kscan(unsigned int mode)`
-
-Read the keyboard (or joystick) in the given mode. Returns the key that is currently pressed.
-
-- unsigned int mode - Same modes as TI BASIC `CALL KEY`
-
-## fc_sams_map_page - set page to address
-
-API_ID: 0x4
-
-Signature: `void fc_sams_map_page(int page, int addr)`
-
-If sams is available, maps the page number to the given address. When the system starts, pages 0 and 1 are allocated to lower memory expansion and used by Force Command for data and stack. Page 2, is used to hold command line history. When a program is loaded, upper memory expansion is populated with the next 6 available pages. These pages are automatically freed when the program returns back to Force Command, or previous calling executable before it is mapped back in.
-
-- int page - SAMS page number to map into the given address
-- int addr - memory address to assign page to. Should be on a 4K boundary between and including 0xA000 and 0xF000
-
-## fc_sams_alloc_pages - reserve a set of pages
-
-API_ID: 0x5
-
-Signature: `int fc_sams_alloc_pages(int count)`
-
-Return the base page number for the set of allocated pages.
-
-- int count - number of pages to allocate
-
-## fc_sams_free_pages - release a set of pages
-
-API_ID: 0x6
-
-Signature: `int fc_sams_free_pages(int count)`
-
-Free pages returning the number of the first free page.
-
-- int count - number of pages to free
-
-## fc_sys_info - retrieve DSR related data pointers
-
-API_ID: 0x7
-
-Signature: `void fc_sys_info(struct SystemInformation* info)`
-
-Populate information into SystemInformation structure. Providing:
-
-* dsrList - array of device names and their DSR address. List ends if name is empty.
-* currentDsr - pointer to DSR entry for device of current working directory.
-* currentPath - null terminated string of shell current working directory.
-* vdp_io_buf - VDP address dsr routines use to buffer data.
-
-## fc_display_info - fetch display characteristics from system
-
-API_ID: 0x8
-
-Signature: `void fc_display_info(struct DisplayInformation * info)`
-
-Reads from the system the details about the display.
-
-types:
-
-DisplayInformation:
-
-- int isPal - 1 == console is a 50hz system, 0 == console is 60hz wrt VDP interrupt.
-- int vdp_type - indicate VDP processor type:
-  - 0xF18A == Matthew Hagerty's F18A,
-  - 0x9958 == Yamaha Y9958,
-  - 0x9938 == Yamaha Y9938,
-  - 0x9918 == TMS9918, TMS9918A, TMS9928, TMS9929
-- int displayWidth - 40 or 80 column display
-- int displayHeight - 24, 26, or 30 row display
-- int imageAddr - vdp address of pattern image table
-- int patternAddr - vdp address of pattern definition table
-- int colorAddr - vdp address of color attribute table
-- int spritePatternAddr - vdp address of sprite pattern definition table
-
-
-## fc_sams_info - retrieve SAMS page allocation details
-
-API_ID: 0x9
-
-Signature: `void fc_sams_info(struct SamsInformation* info)`
-
-* next_page - number of next page that would be allocated.
-* total_pages - number of 4K pages the SAMS board supports.
-
-## fc_vars_get - get environment variable
-
-API_ID: 0xA
-
-Signature: `char* fc_vars_get(char* name)`
-
-Returns the address of the value of an environment variable. Becomes invalid if variable is changed.
-
-## fc_vars_set - set environment variable
-
-API_ID: 0xB
-
-Signature: `void fc_vars_set(char* name, char* value)`
-
-Changes the value of an environment variable. Value of 0 unsets the variable.
-
-## fc_exec - run a Force Command commandline
-
-API_ID: 0xC
-
-Signature: `int fc_exec(char* command)`
-
-Run the command as though it was typed in the ForceCommand shell. If command runs another executable
-then SAMS is required, the current executable will be paged out, and new pages will be assigned to
-the executable. When it exits, the calling executable will be paged back in.
-
-## fc_dsr_ea5load - run an EA5 Program Image
-
-API_ID: 0xD
-
-Signature: `unsigned int fc_dsr_ea5load(struct DeviceServiceRoutine * dsr, const char *fname)`
-
-Load and run an Editor Assembler Option 5 style machine code binary PROGRAM image file series. 
-If the file exists, the VDP and other memory configurations will be set as close to Editor
-Assembler as possible (except the lower memory expansion utils are not loaded, unless part of 
-the PROGRAM series). If there is any failure to load the sequence of files, the console is 
-reset. Return from the EA5 PROGRAM will reset the console.
-
-## fc_dsr_open - open a file
-
-API_ID: 0xE
-
-Signature: `unsigned int fc_dsr_open(struct DeviceServiceRoutine* dsr, struct PAB* pab, const char* fname, int flags, int reclen)`
-
-Perform a file open operation for record type files. Peripheral Access Block (PAB) struct will be initialized for the file and operation.
-Does not scan DSR lists, but uses the specified DSR. Use fc_find_dsr to search the list if necessary.
-
-flags should be the bitwise combination ( or them together ) of DSR_TYPE_* constants representing the open mode, and record type for the
-file.
-
-## fc_dsr_close - close a file
-
-API_ID: 0xF
-
-Signature: `unsigned int fc_dsr_close(struct DeviceServiceRoutine* dsr, struct PAB* pab)`
-
-Perform a close operation using the state from the previously used PAB.
-
-## fc_dsr_read - read a file record
-
-API_ID: 0x10
-
-Signature: `unsigned int fc_dsr_read(struct DeviceServiceRoutine* dsr, struct PAB* pab, int recordNumber)`
-
-Perform a record read operation. Data will be at the VDP RAM address of pab.VDPBuffer. Number of bytes read is in pab.CharCount.
-
-## fc_dsr_write - write a file record
-
-API_ID: 0x11
-
-Signature: `unsigned int fc_dsr_write(struct DeviceServiceRoutine* dsr, struct PAB* pab, unsigned char* record, int reclen)`
-
-Perform a record write operation. `record` is the data to write. `reclen` specifies how many bytes to write. 
-`record` is not a null terminated C string.
-
-## fc_dsr_status - get file status
-
-API_ID: 0x12
-
-Signature: `unsigned int fc_dsr_status(struct DeviceServiceRoutine* dsr, struct PAB* pab)`
-
-Perform a status operation on the file. Useful for end of file checking. If pab is initialized manually, can be used to check 
-on files that have not been opened yet.
-
-## fc_dsr_reset - seek to record in file
-
-API_ID: 0x13
-
-Signature: `unsigned int fc_dsr_reset(struct DeviceServiceRoutine* dsr, struct PAB* pab, int record)`
-
-Perform a reset operation on an open file. Reset of a `DSR_TYPE_SEQUENTIAL` or `DSR_TYPE_VARIABLE` file 
-will reset to record 0.
-
-## fc_dsr_delete - delete a file
-
-API_ID: 0x14
-
-Signature: `unsigned int fc_dsr_delete(struct DeviceServiceRoutine* dsr, struct PAB* pab)`
-
-Remove a file from disk. Name must be set in pab manually. 
-
-## fc_dsr_catalog - visit each entry in a catalog file
-
-API_ID: 0x15
-
-Signature: `unsigned int fc_dsr_catalog(struct DeviceServiceRoutine* dsr, const char* pathname, vol_entry_cb vol_cb, dir_entry_cb dir_cb)`
-
-Read a device `CATALOG` file, calling `vol_cb` on record 0 with the volume name and other volume details. For each file in the `CATALOG`
-dir_cb will be called with the individual file details.
-
-## fc_path2iocode - get lvl2 IO subprogram and drive unit number
-
-API_ID: 0x16
-
-Signature: `unsigned int fc_path2iocode(const char* currentPath)`
-
-Level2 IO routines require knowledge of what subprogram names in the BASIC subprogram DSR list to use. Different controllers use different
-names, but follow a pattern. Given a file path, this returns the `iocode` to pass to the fc_lvl2_* routines. This iocode embeds the 
-mask for the subprogram names, and the unit number for the device.
-
-## fc_lvl2_input - direct file block input
-
-API_ID: 0x17
-
-Signature: `unsigned int fc_lvl2_input(int crubase, unsigned int iocode, char *filename, unsigned int blockcount, struct AddInfo *addInfoPtr)`
-
-Perform LVL2 IO direct input from file. This is used to read blocks of a file, or the filesystem entry details (block 0). Blocks are 256 bytes.
-Use `fc_path2iocode` to get value for `iocode` parameter. 
-
-To read the file metadata, initialize AddInfo.first_sector with 0, and read a blockcount of 1. AddInfo.flags will be populated with the 
-file type information, along with other fields in AddInfo.
-
-To read file content, initialize AddInfo.first_sector to block number (1 through total number of blocks) and AddInfo.buffer to VDP address
-that read blocks should be stored in.
-
-## fc_lvl2_output - direct file block output
-
-API_ID: 0x18
-
-Signature: `unsigned int fc_lvl2_output(int crubase, unsigned int iocode, char *filename, unsigned int blockcount, struct AddInfo *addInfoPtr)`
-
-Perform LVL2 IO direct output to a file. This is used to write blocks of a file, or create a file from filesystem entry details with block 0.
-
-Blocks are written by taking the data in VDP at AddInfo.buffer. They are written to block specified by AddInfo.first_sector. 
-
-## fc_lvl2_protect - protect or unprotect a file
-
-API_ID: 0x19
-
-Signature: `unsigned int fc_lvl2_protect(int crubase, unsigned int iocode, char *filename, int protect)`
-
-set protect flag on a file. 
-
-## fc_lvl2_rename - rename a file
-
-API_ID: 0x1A
-
-Signature: `unsigned int fc_lvl2_rename(int crubase, unsigned int iocode, char *oldname, char *newname)`
-
-Rename a file. `oldname` and `newname` are limited to 10 characters.
-
-## fc_lvl2_setdir - set device directory for subsequent lvl2 operation
-
-API_ID: 0x1B
-
-Signature: `unsigned int fc_lvl2_setdir(int crubase, unsigned int iocode, char* path)`
-
-When performing lvl2 IO operations that use only the 10 character filename and unit number 
-embedded as iocode, you must set the directory for the device before performing the operation.
-
-`path` should include the full device path for the directory, such as: `TIPI.GAMES.ADVENTURES.`
-
-## fc_lvl2_mkdir - create a new directory
-
-API_ID: 0x1C
-
-Signature: `unsigned int fc_lvl2_mkdir(int crubase, unsigned int iocode, char *dirname)`
-
-Create a new directory. `dirname` is the 10 character name of the directory to create.
-
-## fc_lvl2_rmdir - remove a directory
-
-API_ID: 0x1D
-
-Signature: `unsigned int fc_lvl2_rmdir(int crubase, unsigned int iocode, char *dirname)`
-
-Remove a directory. `dirname` is the 10 character name of the directory to remove.
-
-## fc_lvl2_rendir - rename a directory
-
-API_ID: 0x1E
-
-Signature: `unsigned int fc_lvl2_rendir(int crubase, unsigned int iocode, char *oldname, char *newname)`
-
-Rename a directory, from `oldname` to `newname`. `oldname` and `newname` are 10 character directory names.
-
-## fc_tcp_connect - open a tcp client socket
-
-API_ID: 0x1F
-
-Signature: `unsigned int fc_tcp_connect(unsigned int socketId, unsigned char* hostname, unsigned char* port)`
-
-Use TIPI to open a TCP socket connection to the specified server hostname and port. Asssociate the open socket
-to the given socketId. Returns the message result documented by TIPI TCP socket API.
-
-## fc_tcp_close - close a tcp socket
-
-API_ID: 0x20
-
-Signature: `unsigned int fc_tcp_close(unsigned int socketId)`
-
-Use TIPI to close an open TCP socket. `socketId` is the handle number used when the socket was opened.
-
-## fc_tcp_read_socket - read from a tcp socket
-
-API_ID: 0x21
-
-Signature: `int fc_tcp_read_socket(unsigned int socketId, unsigned char* buf, int bufsize)`
-
-Use TIPI to read data from a socket. Reading is non-blocking. Returns the number of characters read.
-This will be 0 if no data was available. Data will be stored in `buf`, upto the limit specified by `bufsize`.
-
-## fc_tcp_send_chars - write to a tcp socket
-
-API_ID: 0x22
-
-Signature: `int fc_tcp_send_chars(unsigned int socketId, unsigned char* buf, int size)`
-
-Use TIPI to write data to a socket. Returns TIPI messaging result. May fail if remote has closed 
-the connection. Remote closure is only detectable by performing this write, until it fails.
-
-## fc_tipi_on - map in TIPI rom and IO
-
-API_ID: 0x23
-
-Signature: `void fc_tipi_on()`
-
-Bank in the TIPI DSR ROM and memory mapped IO ports.
-
-## fc_tipi_off - unmap TIPI rom and IO
-
-API_ID: 0x24
-
-Signature: `void fc_tipi_off()`
-
-Remove the TIPI DSR ROM and memory mapped IO ports from the active memory map.
-
-## fc_tipi_sendmsg - send low level message to TIPI
-
-API_ID: 0x25
-
-Signature: `void fc_tipi_sendmsg(unsigned int len, const unsigned char *buf)`
-
-Publish a message to TIPI. See the TIPI Wiki for documentation on raw extensions.
-
-## fc_tipi_recvmsg - receive low level message from TIPI
-
-API_ID: 0x26
-
-Signature: `void fc_tipi_recvmsg(unsigned int *len, unsigned char *buf)`
-
-Read a message from TIPI. 
-
-## fc_datetime - 
-
-API_ID: 0x27
-
-Signature: `void fc_datetime(struct DateTime* datetime)`
-
-Read real-time clock data into the fields of a DateTime structure. Which source RTC is controlled by the `CLOCK` environment variable.
-
-Fields of struct DateTime:
-
-- unsigned char dayOfWeek : 1 - 7
-- unsigned int year : yyyy 
-- unsigned char month : 1 - 12
-- unsigned char day : 1 - 31
-- unsigned char hours : 0 - 23
-- unsigned char minutes : 0 - 59
-- unsigned char seconds : 0 - 59
-- unsigned char pm : 0 indicates AM, 1 indicates PM
-
-## fc_find_dsr - return the device service routine info for a given device name. Search starts at given crubase.
-
-API_ID: 0x28
-
-Signature: `struct DeviceServiceRoutine* fc_find_dsr(char* devicename, int crubase)`
-
-Use crubase of `0` to search all drives like a traditional DSRLNK. Use a specific crubase to restrict search to
-DSRs of a single expansion board.
-
-## fc_parse_path_parm - set canonical file name and dsr for given path name.
-
-API_ID: 0x29
-
-Signature: `void fc_parse_path_param(char* str_in, struct DeviceServiceRoutine** dsr, char* buffer, int requirements)`
-
-Given `str_in` update the address of a DSR and normalize the path name into buffer. `requirements` can be PR_OPTIONAL, PR_REQUIRED, or PR_WILDCARD.
-
-- PR_OPTIONAL - file specified by str_in does not have to exist already.
-- PR_REQUIRED - str_in must specify an existing file.
-- PR_WILDCARD - interpret `*` wildcards, returning parent directory into buffer. Wildcard pattern is staged for use with `fc_dsr_catalog`.
-
-## fc_uint2str - convert unsigned integer to null terminated string
-
-API_ID: 0x2A
-
-Signature: `char* fc_uint2str(unsigned int)`
-
-Returns the string form of an integer in a static buffer. Subsequent calls will overwrite the string. 
-
-## fc_uint2hex - convert unsigned integer to a hexidecimal string representation
-
-API_ID: 0x2B
-
-Signature: `char* fc_uint2hex(unsigned int)`
-
-Returns the hex string form of an integer in a static buffer. Subsequent calls will overwrite the string. 
-
-## fc_atoi - convert a decimal string to an integer
-
-API_ID: 0x2C
-
-Signature: `int fc_atoi(char* decimal)`
-
-Returns the integer form of the number represented by the decimal string.
-
-## fc_htoi - convert a hexidecial string to an integer
-
-API_ID: 0x2D
-
-Signature: `int fc_htoi(char* hexstring)`
-
-Returns the integer form of the number represented by the hexidecimal string.
-
-## fc_strcpy - c string copy
-
-API_ID: 0x2E
-
-Signature: `char* fc_strcpy(char* d, char* s)`
-
-Copy string from s (source) into d (destination). Returns d. -- Prefer fc_strncpy to prevent buffer overruns
-
-## fc_strncpy - c string copy with limit
-
-API_ID: 0x2F
-
-Signature: `char* fc_strncpy(char* d, char* s, int limit)`
-
-Copy a string from s to d, returning d. Copy upto the limit number of characters.
-
-## fc_strcat - concatinate a c string to the end of an existing string
-
-API_ID: 0x30
-
-Signature: `char* fc_strcat(char* d, char* s)`
-
-Copy a string s to end of string d. Return d.
-
-## fc_strtok - take a token from the front of a c string
-
-API_ID: 0x31
-
-Signature: `char* fc_strtok(char* str, int delim)`
-
-Tokenize a string. Uses a common buffer for return value. If str is set, find occurance of delim character in the string, and set it to the null terminater, returning str. The location of delim is stored internally for subsequent calls. 
-
-If str is 0, then the previous location of delim is continued from. The new value of delim is searched for, the string is terminated and returned. 
-
-If delim is not found, the entire string is returned. 
-
-This modifies in place the original input string.
-
-## fc_strtokpeek - peek at a token from the front of a c string
-
-API_ID: 0x32
-
-Signature: `char* fc_strtokpeek(char* str, int delim)`
-
-Return the str, or if str is 0, the continuation point from a previous call to strtok. Does not modify the string in place, but instead copies the found token to a common buffer before returning it. Does not advance the cursor for subsequent calls.
-
-## fc_strlen - return length of a c string
-
-API_ID: 0x33
-
-Signature: `int fc_strlen(char* str)`
-
-Return the length of the null terminated c string str
-
-## fc_strcmp - compare 2 c strings lexographically
-
-API_ID: 0x34
-
-Signature: `int fc_strcmp(char* a, char* b)`
-
-Lexigraphical comparison of string a to b. Returns -1 if a is before b, 1 if a is after b, 0 if a and b are equal.
-
-## fc_strcmpi - case insensitive string comparison
-
-API_ID: 0x35
-
-Signature: `int fc_strcmpi(char* a, char* b)`
-
-Dictionary order comparison of string a to b. Returns -1 if a is before b, 1 if a is after b, 0 if a and b are equal.
-Like lexigraphical order, but ignoring uppercase vs lowercase differences.
-
-## fc_indexof - find index of character in string
-
-API_ID: 0x36
-
-Signature: `int fc_indexof(char* str, int c)`
-
-Find index in str of character c starting from the beginning of str. Returns -1 if c is not found.
-
-## fc_lindexof - find last index of character in string
-
-API_ID: 0x37
-
-Signature: `int fc_lindexof(char* str, int c, int start)`
-
-Find index of c in str, starting at offset start, searching backwards toward offset 0. Returns -1 if c is not found.
-
-## fc_str_startswith - test if string starts with a given prefix
-
-API_ID: 0x38
-
-Signature: `int fc_str_startswith(const char* str, const char* prefix)`
-
-Return 1 if str begins with prefix, otherwise return 0.
-
-## fc_str_endswith - test if string ends with a given suffix
-
-API_ID: 0x39
-
-Signature: `int fc_str_endswith(const char* str, const char* suffix)`
-
-Return 1 if the end of str is equal to the suffix, otherwise return 0.
-
-## fc_basictocstr - convert a BASIC format string to a c string
-
-API_ID: 0x3A
-
-Signature: `int fc_basictocstr(const char* str, char* buf)`
-
-Copy a BASIC string, to a null terminated c string. A BASIC string is not null terminated, and the first byte is the length of the string, such as { 0x04, 'f', 'o', 'u', 'r' }
-
-## fc_strset - set a block of memory to a given character
-
-API_ID: 0x3B
-
-Signature: `void fc_strset(char* buffer, int value, int limit)`
-
-Set memory at buffer to buffer + limit, such that all bytes have the given value.
-
-## fc_next_token - cursor approach to tokenizing string
-
-API_ID: 0x3C
-
-Signature: `char* fc_next_token(char* dst, char* str, int delim)`
-
-Copies a token from str upto occurance of delim into dst. Returns address in str after occurance of delim. The return pointer is typically passed in as str on subsequent calls to get the next token. Returns 0 if no the end of str was reached.
-
-## fc_beep - play classic TI-99/4A affirmative tone
-
-API_ID: 0x3D
-
-Signature: `void fc_beep()`
-
-Play typical affirmative sound, such as that used in a TI BASIC prompt.
-
-## fc_honk - play classic TI-99/4A failure tone
-
-API_ID: 0x3E
-
-Signature: `void fc_honk()`
-
-Play typical negative tone, such as used in TI BASIC for bad input.
-
-## fc_set_identify_hook - set callback for terminal identify request
-
-API_ID: 0x3F
-
-Signature: `void fc_set_identify_hook(identify_callback cb)`
-
-Set address of function the ANSI terminal emulator can use to respond to a network server terminal identify request. Useful only if implmenting a TCP network terminal client, such as telnet. THe Terminal screen normally only responds to commands by displaying data to the screen in a controlled way. However the identify command is not meant to be shown to the user, but instead sent back by the client to the network server. If you are implementing something like telnet you can register a function that receives a flag containing identify response information. If the identify request was a CSI 'c' command, flag will be 0. If the identify request was a CSI 'n' command, the flag will have the high bit set, along with the current cursor coordinates packed in.
-
-## fc_vdp_setchar - 
-
-API_ID: 0x40
-
-Signature: `void fc_vdp_setchar(int addr, int ch)`
-
-Write ch to VDP address addr.
-
-## fc_vdp_get_cursor_addr - 
-
-API_ID: 0x41
-
-Signature: `unsigned int fc_vdp_get_cursor_addr()`
-
-Return VDP address of terminal cursor.
-
-## fc_ui_drop_down -
-
-API_ID: 0x42
-
-Signature: `void fc_ui_drop_down(int lines)`
-
-Draw a ANSI character bordered window shade type drop down for prompting or modal dialog style text UI such as
-used by the built-in ED command when saving files.
-
-## fc_ui_gotoxy - 
-
-API_ID: 0x43
-
-Signature: `void fc_ui_gotoxy(int x, int y)`
-
-Move terminal cursor to x, y coordinate. Coordinates are 1 based. 
-
-## fc_speech_reset -
-
-API_ID: 0x44
-
-Signature: `void fc_speech_reset()`
-
-Send reset command to speech synthesizer.
-
-## fc_detect_speech - 
-
-API_ID: 0x45
-
-Signature: `int fc_detect_speech()`
-
-Return 0 if no speech synthesizer is present. Return 1 if it is present.
-
-## fc_say_vocab -
-
-API_ID: 0x46
-
-Signature: `void fc_say_vocab(int speechAddr)`
-
-Issue a command to the speech synthesizer to say vocabular word at speech address speechAddr. Constants for all the
-built-in vocabulary word speech addresses are in `vocab.h`
-
-## fc_say_data - 
-
-API_ID: 0x47
-
-Signature: `void fc_say_data(const char* addr, int len)`
-
-Given a buffer in CPU ram of LPC code, stream it to the speech synthesizer. This is a blocking operation, that waits until the last segment of the speech data has been accepted into the synthesizer's fifo.
-
-## fc_speech_start -
-
-API_ID: 0x48
-
-Signature: `void fc_speech_start(struct LpcPlaybackCtx* ctx)`
-
-Given a LpcPlaybackCtx with a pointer to the LPC data, and the remaining byte count to send, send the first command code and intial fifo (16 bytes) worth of LPC data to the synthesizer. Use fc_speech_continue with the same LpcPlaybackCtx to continue. Modifies ctx to track remaining data to send.
-
-## fc_speech_continue -
-
-API_ID: 0x49
-
-Signature: `void fc_speech_continue(struct LpcPlaybackCtx* ctx)`
-
-Checks the speech synthesizer status if there is room in the fifo to accept more data. If so, send upto 8 more bytes of data to the fifo. Modifies ctx to track remaining data to send. Call this function repeatedly until `ctx->remaining` is 0 which indicates all data has been sent to the synthesizer.
-
-## fc_speech_wait -
-
-API_ID: 0x4A
-
-Signature: `void fc_speech_wait()`
-
-Block in a loop checking the speech synthsizer status until it indicates the LPC fifo is empty and the synthesizer is no longer speaking.
-
-## fc_tipi_mouse -
-
-API_ID: 0x4B
-
-Signature: `void fc_tipi_mouse(struct MouseData8 mouseData)`
-
-Read mouse data from TIPI device. Does not manipulate mouse pointer or any display attributes. Works in any video mode. MouseData pointerx and pointery fields are not set. 
-
-Fills in MouseData fields:
-
-- char mx - delta for movement on x-axis
-- char my - delta for movement on y-axis
-- char buttons - byte holding which buttons were pressed on last read. 
-- int pointerx - used by fc_mouse_enable, fc_mouse_move, and fc_mouse_disable functions
-
-Constants for buttons:
-
-- MB_LEFT - 0x01
-- MB_RIGHT - 0x02
-- MB_MID - 0x04
-
-## fc_tipi_mouse_move -
-
-API_ID: 0x4C
-
-Signature: `void fc_tipi_mouse_move(struct MouseData* mouseData)`
-
-Note: Requires ForceCommand to be on F18A in 80x30 column mode.
-
-Reads mouse data from TIPI and updates location of sprite #1 and #2 as a 2 color mouse pointer.
-Mouse pointer will not show up unless fc_tipi_mouse_enable has been called. 
-
-## fc_tipi_mouse_enable -
-
-API_ID: 0x4D
-
-Signature: `void fc_tipi_mouse_enable(struct MouseData* mouseData)`
-
-Note: Requires ForceCommand to be on F18A in 80x30 column mode.
-
-Setup initial values of mouse pointer location and sprite patterns for sprite #1 and #2, and enable the sprites.
-Initial location is at the center of the screen.
-
-## fc_tipi_mouse_disable -
-
-API_ID: 0x4E
-
-Signature: `void fc_tipi_mouse_disable()`
-
-Note: Requires ForceCommand to be on F18A in 80x30 column mode.
-
-Hide sprites disabling the mouse pointer.
-
-## fc_tls_connect -
-
-API_ID: 0x4F
-
-Signature: `unsigned int fc_tls_connect(unsigned int socketId, unsigned char* hostname, unsigned char* port)`
-
-Use TIPI to open a TLS socket connection to the specified server hostname and port. Asssociate the open socket
-to the given socketId. Returns the message result documented by TIPI TCP socket API.
-
-## fc_tls_close -
-
-API_ID: 0x50
-
-Signature: `unsigned int fc_tls_close(unsigned int socketId)`
-
-Use TIPI to close an open TLS socket. `socketId` is the handle number used when the socket was opened.
-
-## fc_tls_read_socket -
-
-API_ID: 0x51
-
-Signature: `int fc_tls_read_socket(unsigned int socketId, unsigned char* buf, int bufsize)`
-
-Use TIPI to read data from a TLS socket. Reading is non-blocking. Returns the number of characters read.
-This will be 0 if no data was available. Data will be stored in `buf`, upto the limit specified by `bufsize`.
-
-## fc_tls_send_chars -
-
-API_ID: 0x52
-
-Signature: `int fc_tls_send_chars(unsigned int socketId, unsigned char* buf, int size)`
-
-Use TIPI to write data to a TLS socket. Returns TIPI messaging result. May fail if remote has closed 
-the connection. Remote closure is only detectable by performing this write, until it fails.
-
-## fc_init_socket_buffer - 
-
-API_ID: 0x53
-
-Signature: `void fc_init_socket_buffer(struct SocketBuffer* socket_buf, int tls, unsigned int socketId)`
-
-Initialize a socket buffer for use with fc_readline and fc_readstream. Sets if the socket is TLS and what TIPI socketId was used when connecting.
-
-The SocketBuffer is a stateful context for taking upto 256 byte single line data or fixed size buffer data that doesn't necessary fit nicely into the data volume transfered when reading from the socket. It has a 256 byte line buffer, and 256 byte raw byte buffer, as well as book-keeping attributes.
-
-## fc_readline -
-
-API_ID: 0x54
-
-Signature: `char* fc_readline(struct SocketBuffer* socket_buf)`
-
-Read a line from a TCP or TLS socket using buffered IO. Can only handle lines upto 255 characters long. socket_buf must have been initialized once for use with the desired socket. Reads from the socket when necessary to refill the buffer if a line terminator is not reached. Line terminator is 0x10 or 0x13, 0x10.
-
-## fc_readstream -
-
-API_ID: 0x55
-
-Signature: `int fc_readstream(struct SocketBuffer* socket_buf, char* block, int limit)`
-
-Read upto limit characters into block, a buffer you provide, from the socket_buf. Will try to refill socket_buf if limit is not reached. Returns the actual number of bytes copied into block. 
-
-## fc_list_init - 
-
-API_ID: 0x56
-
-Signature: `void fc_list_init(struct List* list, void* addr, void* ceiling)`
-
-Initialize a List sructure to reference a bound chunk of CPU memory. The List struct has the following fields:
-
-- char* addr - low address of list data
-- char* end - address of free space at end of list
-- char* ceiling - top address that cannot be exceeded.
-
-## fc_list_push - 
-
-API_ID: 0x57
-
-Signature: `void fc_list_push(struct List* list, char* buffer, int length)`
-
-Copy the data in buffer to a new entry at the front of the list, typically for use of the list as a LIFO. If there is not room in the list, without exceeding ceiling, then first-in items are dropped to make room. So this is silently lossy.
-
-## fc_list_pop - 
-
-API_ID: 0x58
-
-Signature: `void fc_list_pop(struct List* list, char* buffer, int limit)`
-
-Copy the data from the front of the list to buffer, upto limit. Item is then removed from the list.
-
-## fc_list_get - 
-
-API_ID: 0x59
-
-Signature: `struct ListEntry* fc_list_get(struct List* list, int index)`
-
-Get pointer to ListEntry at given index. Index is 0 based. Data remains in list.
-
-ListEntry has 2 fields:
-
-- int length - number of bytes in data
-- char* data - address of actual data
-
-## fc_textcolor - 
-
-API_ID: 0x5A
-
-Signature: `unsigned int fc_textcolor(unsigned int color)`
-
-Directly set the foreground color of the screen for future writes. If in 40 column mode, changes the color for all characters on the screen. Returns the old value of the foreground color.
-
-There are constants for all 16 colors in `fc_api.h` starting with COLOR_, such as COLOR_CYAN.
-
-## fc_bgcolor - 
-
-API_ID: 0x5B
-
-Signature: `unsigned int fc_bgcolor(unsigned int color)`
-
-Directly set the background color for text of future writes. If in 40 column mode, sets the background color of all tiles immediately. Returns the old value of the background color.
-
-## fc_bordercolor -
-
-API_ID: 0x5C
-
-Signature: `unsigned int fc_bordercolor(unsigned int color)`
-
-Directly set the border color that surrounds the screen's writeable tile area. Does not set the text attribute color. Returns 0.
-
+# ForceCommand API Reference
+
+This is the ForceCommand 3.0 API reference, generated from
+[`fcsdk/fc_api.h`](../fcsdk/fc_api.h). The header is generated by
+`scripts/makeapi.py`; do not edit this page by hand.
+
+There are **209 API functions**. See the
+[API Guide](APIGuide.md) for calling conventions and migration notes,
+and [`internal-docs/api-calling.md`](../internal-docs/api-calling.md) for
+the complete ABI description.
+
+The API index is written to the fixed word at `>2002` before calling
+`FC_SYS` at `>2000`. Banked API functions take at most seven `int`
+arguments. The old 2.x reference is preserved as [API 2.x](API-2.x.md).
+
+## Contents
+
+* [Terminal](#terminal) (11)
+* [Environment variables](#environment-variables) (2)
+* [Program control](#program-control) (2)
+* [Strings](#strings) (18)
+* [Number conversion](#number-conversion) (2)
+* [Filesystem and DSR](#filesystem-and-dsr) (14)
+* [Level-2 I/O](#level-2-io) (13)
+* [Path parsing](#path-parsing) (2)
+* [SAMS memory](#sams-memory) (4)
+* [Graphics](#graphics) (27)
+* [Text UI](#text-ui) (65)
+* [Sound](#sound) (5)
+* [Mouse](#mouse) (5)
+* [Speech](#speech) (7)
+* [TIPI](#tipi) (5)
+* [TCP sockets](#tcp-sockets) (4)
+* [TLS sockets](#tls-sockets) (4)
+* [Socket buffering](#socket-buffering) (3)
+* [Time](#time) (1)
+* [Lists](#lists) (4)
+* [Audio](#audio) (2)
+* [VDP](#vdp) (2)
+* [F18A GPU](#f18a-gpu) (5)
+* [System information](#system-information) (2)
+
+## Terminal
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `term_cls` | `0x56` | `void term_cls()` |
+| `term_drop_down` | `0x57` | `void term_drop_down(int linecount)` |
+| `term_gets` | `0x58` | `void term_gets(char* var, int limit, int backspace)` |
+| `term_gotoxy` | `0x59` | `void term_gotoxy(int x, int y)` |
+| `term_kscan` | `0x5A` | `unsigned int term_kscan(unsigned int mode)` |
+| `term_putc` | `0x5B` | `void term_putc(int c)` |
+| `term_puts` | `0x5C` | `void term_puts(const char* str)` |
+| `term_set_bg_color` | `0x5D` | `unsigned int term_set_bg_color(unsigned int color)` |
+| `term_set_border_color` | `0x5E` | `unsigned int term_set_border_color(unsigned int x)` |
+| `term_set_identify_hook` | `0x5F` | `void term_set_identify_hook(identify_callback cb)` |
+| `term_set_text_color` | `0x60` | `unsigned int term_set_text_color(unsigned int color)` |
+
+## Environment variables
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `var_get` | `0x6B` | `int var_get(const char* name, char* buf, int limit)` |
+| `var_set` | `0x6C` | `int var_set(const char* name, const char* value)` |
+
+## Program control
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `exec_cmd` | `0x10` | `int exec_cmd(char* command)` |
+| `fc_exit` | `0xC7` | `void fc_exit(int status)` |
+
+## Strings
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `str_cat` | `0x3E` | `char * str_cat(char *dst, const char *add)` |
+| `str_cmp` | `0x3F` | `int str_cmp(const char *a, const char *b)` |
+| `str_cmp_icase` | `0x40` | `int str_cmp_icase(const char *a, const char *b)` |
+| `str_copy` | `0x41` | `char * str_copy(char *d, const char *s)` |
+| `str_endswith` | `0x42` | `int str_endswith(const char *str, const char *suffix)` |
+| `str_from_basic` | `0x43` | `int str_from_basic(const char *str, char *buf)` |
+| `str_from_float` | `0x44` | `char* str_from_float(double a)` |
+| `str_from_uint` | `0x45` | `char * str_from_uint(unsigned int x)` |
+| `str_index_of` | `0x46` | `int str_index_of(const char *str, int c)` |
+| `str_last_index_of` | `0x47` | `int str_last_index_of(const char *str, int c, int start)` |
+| `str_len` | `0x48` | `int str_len(const char *s)` |
+| `str_ncopy` | `0x49` | `char * str_ncopy(char *dest, char *src, int limit)` |
+| `str_set` | `0x4A` | `void str_set(char *buffer, int value, int limit)` |
+| `str_startswith` | `0x4B` | `int str_startswith(const char *str, const char *prefix)` |
+| `str_to_int` | `0x4C` | `int str_to_int(char *s)` |
+| `str_token` | `0x4D` | `char * str_token(char *str, int delim)` |
+| `str_token_next` | `0x4E` | `char* str_token_next(char* dst, char* str, int delim)` |
+| `str_token_peek` | `0x4F` | `char * str_token_peek(char *str, int delim)` |
+
+## Number conversion
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `hex_from_uint` | `0x11` | `char * hex_from_uint(unsigned int x)` |
+| `hex_to_int` | `0x12` | `int hex_to_int(char* s)` |
+
+## Filesystem and DSR
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `dsr_catalog` | `0x02` | `unsigned int dsr_catalog(struct DeviceServiceRoutine* dsr, const char* pathname, vol_entry_cb vol_cb, dir_entry_cb dir_cb)` |
+| `dsr_close` | `0x03` | `unsigned int dsr_close(struct DeviceServiceRoutine* dsr, struct PAB* pab)` |
+| `dsr_delete` | `0x04` | `unsigned int dsr_delete(struct DeviceServiceRoutine* dsr, struct PAB* pab)` |
+| `dsr_ea5_load` | `0x05` | `void dsr_ea5_load(struct DeviceServiceRoutine * dsr, const char *fname)` |
+| `dsr_find` | `0x06` | `struct DeviceServiceRoutine* dsr_find(char* devicename, int crubase)` |
+| `dsr_open` | `0x07` | `unsigned int dsr_open(struct DeviceServiceRoutine* dsr, struct PAB* pab, const char* fname, int flags, int reclen)` |
+| `dsr_prg_load` | `0x08` | `unsigned int dsr_prg_load(struct DeviceServiceRoutine* dsr, struct PAB* pab, const char* fname, int vdpaddr, int maxsize)` |
+| `dsr_prg_save` | `0x09` | `unsigned int dsr_prg_save(struct DeviceServiceRoutine* dsr, struct PAB* pab, const char* fname, int vdpaddr, int count)` |
+| `dsr_read` | `0x0A` | `unsigned int dsr_read(struct DeviceServiceRoutine* dsr, struct PAB* pab, int recordNumber)` |
+| `dsr_read_cpu` | `0x0B` | `unsigned int dsr_read_cpu(struct DeviceServiceRoutine* dsr, struct PAB* pab, int recordNumber, char* recordBuf)` |
+| `dsr_reset` | `0x0C` | `unsigned int dsr_reset(struct DeviceServiceRoutine* dsr, struct PAB* pab, int record)` |
+| `dsr_scratch` | `0x0D` | `unsigned int dsr_scratch(struct DeviceServiceRoutine* dsr, struct PAB* pab, int record)` |
+| `dsr_status` | `0x0E` | `unsigned int dsr_status(struct DeviceServiceRoutine* dsr, struct PAB* pab)` |
+| `dsr_write` | `0x0F` | `unsigned int dsr_write(struct DeviceServiceRoutine* dsr, struct PAB* pab, char* record, int reclen)` |
+
+## Level-2 I/O
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `lvl2_format` | `0x17` | `unsigned int lvl2_format(int crubase, unsigned int iocode, unsigned int tracks, unsigned int density, unsigned int sides, unsigned int interleave)` |
+| `lvl2_input` | `0x18` | `unsigned int lvl2_input(int crubase, unsigned int iocode, char *filename, unsigned int blockcount, struct AddInfo *addInfoPtr)` |
+| `lvl2_input_cpu` | `0x19` | `unsigned int lvl2_input_cpu(int crubase, unsigned int iocode, char *filename, unsigned int blockcount, struct AddInfo *addInfoPtr)` |
+| `lvl2_mkdir` | `0x1A` | `unsigned int lvl2_mkdir(int crubase, unsigned int iocode, char *dirname)` |
+| `lvl2_output` | `0x1B` | `unsigned int lvl2_output(int crubase, unsigned int iocode, char *filename, unsigned int blockcount, struct AddInfo *addInfoPtr)` |
+| `lvl2_output_cpu` | `0x1C` | `unsigned int lvl2_output_cpu(int crubase, unsigned int iocode, char *filename, unsigned int blockcount, struct AddInfo *addInfoPtr)` |
+| `lvl2_protect` | `0x1D` | `unsigned int lvl2_protect(int crubase, unsigned int iocode, char *filename, int protect)` |
+| `lvl2_rename` | `0x1E` | `unsigned int lvl2_rename(int crubase, unsigned int iocode, char *oldname, char *newname)` |
+| `lvl2_rendir` | `0x1F` | `unsigned int lvl2_rendir(int crubase, unsigned int iocode, char *oldname, char *newname)` |
+| `lvl2_rmdir` | `0x20` | `unsigned int lvl2_rmdir(int crubase, unsigned int iocode, char *dirname)` |
+| `lvl2_sector_read` | `0x21` | `unsigned int lvl2_sector_read(int crubase, unsigned int iocode, unsigned int sector, char* bufaddr)` |
+| `lvl2_sector_write` | `0x22` | `unsigned int lvl2_sector_write(int crubase, unsigned int iocode, unsigned int sector, char*bufaddr)` |
+| `lvl2_setdir` | `0x23` | `unsigned int lvl2_setdir(int crubase, unsigned int iocode, char* path)` |
+
+## Path parsing
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `path_parse` | `0x29` | `void path_parse(char* str_in, struct DeviceServiceRoutine** dsr, char* buffer, int requirements)` |
+| `path_to_iocode` | `0x2A` | `unsigned int path_to_iocode(const char* currentPath)` |
+
+## SAMS memory
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `sams_alloc_pages` | `0x2B` | `int sams_alloc_pages(int count)` |
+| `sams_free_pages` | `0x2C` | `int sams_free_pages(int count)` |
+| `sams_map_page` | `0x2D` | `void sams_map_page(int page, int addr)` |
+| `sams_read_page` | `0x2E` | `int sams_read_page(int slot)` |
+
+## Graphics
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `gfx_screen` | `0x6F` | `int gfx_screen(int mode, int sprite_mode, int flags)` |
+| `gfx_get_info` | `0x70` | `int gfx_get_info(struct GfxInformation* info)` |
+| `gfx_color` | `0x71` | `int gfx_color(int foreground, int background, int border)` |
+| `gfx_set_page` | `0x72` | `int gfx_set_page(int display_page, int draw_page)` |
+| `gfx_set_cursor` | `0x73` | `int gfx_set_cursor(int x, int y)` |
+| `gfx_get_cursor` | `0x74` | `int gfx_get_cursor(int* x, int* y)` |
+| `gfx_clear` | `0x75` | `int gfx_clear(int color)` |
+| `gfx_pset` | `0x76` | `int gfx_pset(int x, int y, int color, int op)` |
+| `gfx_preset` | `0x77` | `int gfx_preset(int x, int y, int color, int op)` |
+| `gfx_point` | `0x78` | `int gfx_point(int x, int y, int* color)` |
+| `gfx_line` | `0x79` | `int gfx_line(int x1, int y1, int x2, int y2, int color, int style, int op)` |
+| `gfx_circle` | `0x7A` | `int gfx_circle(int center_x, int center_y, int radius, int color, int op)` |
+| `gfx_ellipse` | `0x7B` | `int gfx_ellipse(int center_x, int center_y, int radius_x, int radius_y, int color, int op)` |
+| `gfx_paint` | `0x7C` | `int gfx_paint(int x, int y, int color, int border_color, int op)` |
+| `gfx_draw` | `0x7D` | `int gfx_draw(const char* commands, int color, int op)` |
+| `gfx_copy` | `0x7E` | `int gfx_copy(const struct GfxCopy* args)` |
+| `gfx_pattern_define` | `0x7F` | `int gfx_pattern_define(int pattern, const unsigned char* data, int bytes)` |
+| `gfx_tile` | `0x80` | `int gfx_tile(int x, int y, int pattern, int color)` |
+| `gfx_sprite_pattern` | `0x81` | `int gfx_sprite_pattern(int pattern, const unsigned char* data, int bytes)` |
+| `gfx_sprite` | `0x82` | `int gfx_sprite(int number, int pattern, int color, int x, int y)` |
+| `gfx_sprite_loc` | `0x83` | `int gfx_sprite_loc(int number, int x, int y)` |
+| `gfx_sprite_hide` | `0x84` | `int gfx_sprite_hide(int number)` |
+| `gfx_sprite_enable` | `0x85` | `int gfx_sprite_enable(int enabled)` |
+| `gfx_sprite_status` | `0x86` | `int gfx_sprite_status(struct GfxSpriteStatus* status)` |
+| `gfx_palette_set` | `0x87` | `int gfx_palette_set(int index, int red, int green, int blue)` |
+| `gfx_sprite_color` | `0xC8` | `int gfx_sprite_color(int number, int color)` |
+| `gfx_sprite_pattern_index` | `0xC9` | `int gfx_sprite_pattern_index(int number, int pattern)` |
+
+## Text UI
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `tui_box` | `0x88` | `void tui_box(int x, int y, int w, int h)` |
+| `tui_box_title` | `0x89` | `void tui_box_title(int x, int y, int w, int h, const char* title)` |
+| `tui_button_create` | `0x8A` | `tui_widget_t* tui_button_create(tui_win_t* win, int x, int y, int w, const char* label)` |
+| `tui_button_set_label` | `0x8B` | `void tui_button_set_label(tui_widget_t* btn, const char* label)` |
+| `tui_checkbox_create` | `0x8C` | `tui_widget_t* tui_checkbox_create(tui_win_t* win, int x, int y, const char* label)` |
+| `tui_checkbox_get` | `0x8D` | `int tui_checkbox_get(tui_widget_t* cb)` |
+| `tui_checkbox_set` | `0x8E` | `void tui_checkbox_set(tui_widget_t* cb, int state)` |
+| `tui_confirm_box` | `0x8F` | `int tui_confirm_box(const char* title, const char* msg)` |
+| `tui_dispatch_event` | `0x90` | `int tui_dispatch_event(struct tui_event* ev)` |
+| `tui_done` | `0x91` | `void tui_done()` |
+| `tui_fill` | `0x92` | `void tui_fill(int x, int y, int w, int h, int ch)` |
+| `tui_get_event` | `0x93` | `int tui_get_event(struct tui_event* ev)` |
+| `tui_get_focus` | `0x94` | `tui_widget_t* tui_get_focus()` |
+| `tui_gotoxy` | `0x95` | `void tui_gotoxy(int x, int y)` |
+| `tui_has_color` | `0x96` | `int tui_has_color()` |
+| `tui_hline` | `0x97` | `void tui_hline(int x, int y, int w)` |
+| `tui_init` | `0x98` | `int tui_init(void* pool, int size)` |
+| `tui_input_box` | `0x99` | `int tui_input_box(const char* title, const char* prompt, char* buf, int len)` |
+| `tui_label_create` | `0x9A` | `tui_widget_t* tui_label_create(tui_win_t* win, int x, int y, const char* text)` |
+| `tui_label_set_text` | `0x9B` | `void tui_label_set_text(tui_widget_t* lbl, const char* text)` |
+| `tui_list_add` | `0x9C` | `int tui_list_add(tui_widget_t* list, const char* item)` |
+| `tui_list_clear` | `0x9D` | `void tui_list_clear(tui_widget_t* list)` |
+| `tui_list_count` | `0x9E` | `int tui_list_count(tui_widget_t* list)` |
+| `tui_list_create` | `0x9F` | `tui_widget_t* tui_list_create(tui_win_t* win, int x, int y, int w, int h)` |
+| `tui_list_get_selected` | `0xA0` | `int tui_list_get_selected(tui_widget_t* list)` |
+| `tui_list_insert` | `0xA1` | `int tui_list_insert(tui_widget_t* list, int idx, const char* item)` |
+| `tui_list_remove` | `0xA2` | `void tui_list_remove(tui_widget_t* list, int idx)` |
+| `tui_list_set_selected` | `0xA3` | `void tui_list_set_selected(tui_widget_t* list, int idx)` |
+| `tui_menu_create` | `0xA4` | `tui_win_t* tui_menu_create(int x, int y, const char** items, int count)` |
+| `tui_menu_destroy` | `0xA5` | `void tui_menu_destroy(tui_win_t* menu)` |
+| `tui_menu_get_selected` | `0xA6` | `int tui_menu_get_selected(tui_win_t* menu)` |
+| `tui_message_box` | `0xA7` | `int tui_message_box(const char* title, const char* msg)` |
+| `tui_progressbar_create` | `0xA8` | `tui_widget_t* tui_progressbar_create(tui_win_t* win, int x, int y, int w)` |
+| `tui_progressbar_set` | `0xA9` | `void tui_progressbar_set(tui_widget_t* pb, int value)` |
+| `tui_putc` | `0xAA` | `void tui_putc(int c)` |
+| `tui_puts` | `0xAB` | `void tui_puts(const char* s)` |
+| `tui_screen_height` | `0xAC` | `int tui_screen_height()` |
+| `tui_screen_width` | `0xAD` | `int tui_screen_width()` |
+| `tui_set_color` | `0xAE` | `void tui_set_color(int fg, int bg)` |
+| `tui_set_focus` | `0xAF` | `void tui_set_focus(tui_widget_t* w)` |
+| `tui_textfield_create` | `0xB0` | `tui_widget_t* tui_textfield_create(tui_win_t* win, int x, int y, int w)` |
+| `tui_textfield_get` | `0xB1` | `const char* tui_textfield_get(tui_widget_t* tf)` |
+| `tui_textfield_set` | `0xB2` | `void tui_textfield_set(tui_widget_t* tf, const char* text)` |
+| `tui_textfield_set_cursor` | `0xB3` | `void tui_textfield_set_cursor(tui_widget_t* tf, int pos)` |
+| `tui_vline` | `0xB4` | `void tui_vline(int x, int y, int h)` |
+| `tui_widget_destroy` | `0xB5` | `void tui_widget_destroy(tui_widget_t* w)` |
+| `tui_widget_disable` | `0xB6` | `void tui_widget_disable(tui_widget_t* w)` |
+| `tui_widget_enable` | `0xB7` | `void tui_widget_enable(tui_widget_t* w)` |
+| `tui_widget_focus` | `0xB8` | `void tui_widget_focus(tui_widget_t* w)` |
+| `tui_widget_hide` | `0xB9` | `void tui_widget_hide(tui_widget_t* w)` |
+| `tui_widget_show` | `0xBA` | `void tui_widget_show(tui_widget_t* w)` |
+| `tui_win_close` | `0xBB` | `void tui_win_close(tui_win_t* win)` |
+| `tui_win_gotoxy` | `0xBC` | `void tui_win_gotoxy(tui_win_t* win, int x, int y)` |
+| `tui_win_move` | `0xBD` | `void tui_win_move(tui_win_t* win, int x, int y)` |
+| `tui_win_open` | `0xBE` | `tui_win_t* tui_win_open(int x, int y, int w, int h)` |
+| `tui_win_printf` | `0xBF` | `void tui_win_printf(tui_win_t* win, const char* fmt, int count, const int* args)` |
+| `tui_win_putc` | `0xC0` | `void tui_win_putc(tui_win_t* win, int c)` |
+| `tui_win_puts` | `0xC1` | `void tui_win_puts(tui_win_t* win, const char* s)` |
+| `tui_win_resize` | `0xC2` | `void tui_win_resize(tui_win_t* win, int w, int h)` |
+| `tui_win_scroll` | `0xC3` | `void tui_win_scroll(tui_win_t* win, int lines)` |
+| `tui_win_set_colors` | `0xC4` | `void tui_win_set_colors(tui_win_t* win, int fg, int bg)` |
+| `tui_win_set_title` | `0xC5` | `void tui_win_set_title(tui_win_t* win, const char* title)` |
+| `tui_win_set_border` | `0xC6` | `void tui_win_set_border(tui_win_t* win, int flags)` |
+| `tui_mouse_disable` | `0xCA` | `void tui_mouse_disable()` |
+| `tui_mouse_enable` | `0xCB` | `int tui_mouse_enable()` |
+
+## Sound
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `snd_play` | `0x2F` | `void snd_play(const unsigned char *list)` |
+| `snd_playing` | `0x30` | `int snd_playing()` |
+| `snd_start` | `0x31` | `void snd_start(const unsigned char *list)` |
+| `snd_stop` | `0x32` | `void snd_stop()` |
+| `snd_tick` | `0x33` | `void snd_tick()` |
+
+## Mouse
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `mouse_hide` | `0x24` | `void mouse_hide()` |
+| `mouse_move` | `0x25` | `void mouse_move(struct MouseData* mouseData)` |
+| `mouse_read` | `0x26` | `void mouse_read(struct MouseData* mouseData)` |
+| `mouse_set_pointer` | `0x27` | `void mouse_set_pointer(int p)` |
+| `mouse_show` | `0x28` | `void mouse_show(struct MouseData* mouseData)` |
+
+## Speech
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `speech_continue` | `0x37` | `void speech_continue(struct LpcPlaybackCtx* ctx)` |
+| `speech_detect` | `0x38` | `int speech_detect()` |
+| `speech_reset` | `0x39` | `void speech_reset()` |
+| `speech_say_data` | `0x3A` | `void speech_say_data(const char* addr, int len)` |
+| `speech_say_vocab` | `0x3B` | `void speech_say_vocab(int phrase_addr)` |
+| `speech_start` | `0x3C` | `void speech_start(struct LpcPlaybackCtx* ctx)` |
+| `speech_wait` | `0x3D` | `void speech_wait()` |
+
+## TIPI
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `tipi_log` | `0x62` | `void tipi_log(char* msg)` |
+| `tipi_off` | `0x63` | `void tipi_off()` |
+| `tipi_on` | `0x64` | `int tipi_on()` |
+| `tipi_recvmsg` | `0x65` | `void tipi_recvmsg(unsigned int* len, char* buf)` |
+| `tipi_sendmsg` | `0x66` | `void tipi_sendmsg(unsigned int len, const char* buf)` |
+
+## TCP sockets
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `tcp_close` | `0x52` | `unsigned int tcp_close(unsigned int socketId)` |
+| `tcp_connect` | `0x53` | `unsigned int tcp_connect(unsigned int socketId, char* hostname, char* port)` |
+| `tcp_read_socket` | `0x54` | `int tcp_read_socket(unsigned int socketId, char* buf, int bufsize)` |
+| `tcp_send_chars` | `0x55` | `int tcp_send_chars(unsigned int socketId, char* buf, int size)` |
+
+## TLS sockets
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `tls_close` | `0x67` | `unsigned int tls_close(unsigned int socketId)` |
+| `tls_connect` | `0x68` | `unsigned int tls_connect(unsigned int socketId, char* hostname, char* port)` |
+| `tls_read_socket` | `0x69` | `int tls_read_socket(unsigned int socketId, char* buf, int bufsize)` |
+| `tls_send_chars` | `0x6A` | `int tls_send_chars(unsigned int socketId, char* buf, int size)` |
+
+## Socket buffering
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `sockbuf_init` | `0x34` | `void sockbuf_init(struct SocketBuffer* socket_buf, int tls, unsigned int socketId)` |
+| `sockbuf_readline` | `0x35` | `char* sockbuf_readline(struct SocketBuffer* socket_buf)` |
+| `sockbuf_readstream` | `0x36` | `int sockbuf_readstream(struct SocketBuffer* socket_buf, char* block, int limit)` |
+
+## Time
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `time_get` | `0x61` | `void time_get(struct DateTime* dt)` |
+
+## Lists
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `list_get` | `0x13` | `struct ListEntry* list_get(struct List* list, int index)` |
+| `list_init` | `0x14` | `void list_init(struct List* list, void* addr, void* ceiling)` |
+| `list_pop` | `0x15` | `void list_pop(struct List* list, char* buffer, int limit)` |
+| `list_push` | `0x16` | `void list_push(struct List* list, char* buffer, int length)` |
+
+## Audio
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `audio_beep` | `0x00` | `void audio_beep()` |
+| `audio_honk` | `0x01` | `void audio_honk()` |
+
+## VDP
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `vdp_cursor_addr` | `0x6D` | `unsigned int vdp_cursor_addr()` |
+| `vdp_setchar` | `0x6E` | `void vdp_setchar(int pAddr, int ch)` |
+
+## F18A GPU
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `f18a_gpu_copy` | `0xCC` | `int f18a_gpu_copy(unsigned int src, unsigned int dst, unsigned int len)` |
+| `f18a_gpu_exec` | `0xCD` | `int f18a_gpu_exec(int vector, int flags, unsigned int src, unsigned int dst, unsigned int len)` |
+| `f18a_gpu_fill` | `0xCE` | `int f18a_gpu_fill(unsigned int dst, int value, unsigned int len)` |
+| `f18a_gpu_info` | `0xCF` | `int f18a_gpu_info(struct F18aGpuInfo* info)` |
+| `f18a_gpu_call` | `0xD0` | `int f18a_gpu_call(struct GpuCall* call)` |
+
+## System information
+
+| Function | API | Signature |
+| --- | --- | --- |
+| `sys_info` | `0x50` | `void sys_info(struct SystemInformation* info)` |
+| `sys_sams_info` | `0x51` | `void sys_sams_info(struct SamsInformation* info)` |

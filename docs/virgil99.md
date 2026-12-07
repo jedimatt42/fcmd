@@ -12,10 +12,13 @@ This is a text mode browser for the text friendly `gemini` protocol over TLS.
 
 * TI-99/4A
 * SAMS
-* F18A VDP
+* An 80-column display: V9938/V9958, F18A, or PICO9918
 * TIPI
-* usb-mouse connected to TIPI
-* Force Command
+* USB mouse connected to TIPI
+* ForceCommand 3.0
+
+VIRGIL99 uses the active screen height instead of assuming 80×30, and refuses
+to start in 40-column modes.
 
 ## Usage
 

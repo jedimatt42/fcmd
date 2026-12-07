@@ -1,17 +1,46 @@
-# Index of commands supported by Force Command
+# Index of commands supported by ForceCommand
 
-| Commands |        |     |     |     |
-| -------- | ------ | --- | --- | --- |
-| [bar](#system-bar) | [cd](#change-directory) | [cfmount](#mount-compact-flash-volumes) | [checksum](#file-checksum) | [cls](#clear-screen) |
-| [color](#set-color) | [copy](#copy-files) | [date](#date) | [delete](#delete-file) | [dir](#list-directory) |
-| [drives](#list-drives) | [echo](#echo-to-terminal) | [ed](#editor) | [env](#environment-variables) | [exit](#exit-force-command) | 
-| [fg99](#finalgrom) | [goto](#goto) | [help](#help) | [history](#history) | [if](#conditional) |
-| [labels](#label) | [load](#load-ea5-program) | [lvl2](#list-io-subroutines) | [mkdir](#make-directory) | [path](#path) |
-| [palette](#palette) | [protect](#protect-file) | [pwd](#print-working-directory) | [readkey](#read-keyboard) | [rename](#rename-file) | 
-| [rdemdk](#rd-emulate-drive) | [rdpart](#rd-partition) | [rdvol](#rd-volume) | [rmdir](#remove-directory) | [sysinfo](#system-information) |
-| [tipibeeps](#play-tipi-beeps) | [tipihalt](#halt-tipi-raspberry-pi) | [tipimap](#tipi-dsk-mapping) | [tipireboot](#reboot-tipi-raspberry-pi) | [type](#type-file-to-terminal) |
-| [unprotect](#unprotect-file) | [ver](#print-version) | [width](#set-screen-width) |[xb](#run-xb-program) | | 
+| Commands |        |     |     |     |     |
+| -------- | ------ | --- | --- | --- | --- |
+| [alias](#aliases) | [bar](#system-bar) | [cd](#change-directory) | [cfmount](#mount-compact-flash-volumes) | [checksum](#file-checksum) | [cls](#clear-screen) |
+| [color](#set-color) | [copy](#copy-files) | [date](#date) | [delete](#delete-file) | [dir](#list-directory) | [drives](#list-drives) |
+| [echo](#echo-to-terminal) | [ed](#editor) | [env](#environment-variables) | [exit](#exit-force-command) | [f18a](#f18a-mode) | [fg99](#finalgrom) |
+| [goto](#goto) | [help](#help) | [height](#set-screen-height) | [history](#history) | [if](#conditional) | [load](#load-ea5-program) |
+| [lvl2](#list-io-subroutines) | [mkdir](#make-directory) | [more](#page-through-text) | [palette](#palette) | [protect](#protect-file) | [pwd](#print-working-directory) |
+| [rdemdk](#rd-emulate-drive) | [rdpart](#rd-partition) | [rdvol](#rd-volume) | [readkey](#read-keyboard) | [rename](#rename-file) | [rmdir](#remove-directory) |
+| [sysinfo](#system-information) | [tipibeeps](#play-tipi-beeps) | [tipihalt](#halt-tipi-raspberry-pi) | [tipimap](#tipi-dsk-mapping) | [tipireboot](#reboot-tipi-raspberry-pi) | [type](#type-file-to-terminal) |
+| [unprotect](#unprotect-file) | [ver](#print-version) | [width](#set-screen-width) | [xb](#run-xb-program) | | |
 
+Shell topics: [AUTOCMD](Scripting.md#autocmd---running-a-script-on-startup),
+[Comments](Scripting.md#comments), [Labels](#label),
+[PATH](Variables.md#path), [Pipelines](Shell.md#pipelines),
+[Redirection](Shell.md#output-redirection).
+
+## Aliases
+
+`alias <name> <value>`
+
+`alias <name>`
+
+`alias`
+
+Define an alias for a command. The value may contain arguments for a built-in
+command or executable. Additional arguments on the command line are appended
+after the alias value.
+
+`alias <name>` with no value removes the alias. `alias` with no arguments lists
+all defined aliases.
+
+The name may be up to 10 characters and the value up to 80 characters.
+
+### Examples
+
+```text
+$ alias ll dir /w
+$ ll TIPI.GAMES.
+$ alias ll
+$ alias
+```
 
 ## System Bar
 
@@ -193,9 +222,10 @@ Set text and background color (0-15)
 
 `B` - optional, background color
 
-In 80 column mode, this sets colors for subsequent text, and current border.
-
-In 40 column mode, it sets the full screen colors.
+In 80-column F18A/PICO9918 attribute modes, this sets colors for subsequent
+text and the current border. In all other modes, it sets the full screen colors.
+The selected colors are kept across `width`, `height`, `f18a`, and `f18a lock`,
+and are restored when returning from an executable.
 
 colors follow TI BASIC numbering
 
@@ -294,11 +324,16 @@ $ delete GONEFOREVS
 
 ## List Directory
 
-`dir [/w] [path]`
+`dir [/w] [/d] [path]`
 
 List current directory or directory for path
 
-`/w` - optional. Output a simplified listing in multiple columns
+`/w` - optional. Output a simplified listing in multiple columns. Directories
+are marked with `[]`.
+
+`/d` - optional. List directory entries only.
+
+Options may be combined, for example `/wd` or `/dw`.
 
 `path` - full or relative path to directory or file pattern. Wildcard * may be at beginning or end of name but not both
 
@@ -328,9 +363,12 @@ $ dir */BAS
 
 ## List Drives
 
-`drives`
+`drives [/a]`
 
-List device names grouped by CRU base address
+List device names grouped by CRU base address.
+
+`/a` - optional. Show each DSR routine address. Devices with CPU-buffer support
+are marked `{c}`.
 
 ### Examples
 
@@ -469,6 +507,39 @@ Assuming on your FinalGROM99 sd-card, next to FCMDG.bin you have TIXB_G and rela
 $ fg99 TIXB_G
 ```
 
+## F18A Mode
+
+`f18a`
+
+`f18a lock`
+
+With no option, switch to the F18A personality and initialize 80×24 text mode
+with per-character color attributes. Use [`height`](#set-screen-height) `30`
+for 80×30, or `48`/`60` on a PICO9918.
+
+`lock` - lock the F18A, initialize all standard 9918 registers, and switch to
+40×24 text mode.
+
+ForceCommand does not probe for an F18A when a V9938 or V9958 is detected, so
+this command can be used from an `AUTOCMD` script to select F18A mode. On a
+V9938/F18A hybrid card this permanently switches the card to F18A mode; a power
+cycle is required to return to V9938 mode.
+
+`f18a` prints an error if no F18A is detected.
+
+### Examples
+
+```
+[1000.TIPI.]
+$ f18a
+$ height 30
+```
+
+```
+[1000.TIPI.]
+$ f18a lock
+```
+
 ## Goto
 
 `goto <label>`
@@ -478,20 +549,22 @@ Jump to the line following a label
 ### Examples
 
 ```
-LONE:
+:LONE
 echo At LONE
 readkey K
 if $K == 2 then goto LTWO
 goto LONE
-LTWO:
+:LTWO
 echo Made it to LTWO
 ```
 
 ## Help
 
-`help <command>`
+`help [topic]`
 
-Show help for individual command. Command names and options are case insensitive. Device, file and directory name or path parameters are case sensitive.
+With no topic, list commands and shell topics. With a topic, show help for that
+command or topic. Command names and options are case insensitive. Device, file,
+and directory name or path parameters are case sensitive.
 
 ### Examples
 
@@ -499,24 +572,61 @@ Show help for individual command. Command names and options are case insensitive
 [1100.DSK1.]
 $ help
 
-Available commands:
-call cd checksum cls color copy delete drives...
+Commands:
+alias bar cd cfmount checksum cls color copy date delete drives...
+Variables:
+BACKSPACE CLOCK FCTMP FONT PATH PIPEIN PROMPT STATUS XBADDR XBMOD
+other:
+autocmd comment label pipeline redirect
 
 [1100.DSK1.]
 $ help cls
-cls - clear the screen and relocate cursor to upper left
+==Clear Screen==
+
+cls
+
+Clear the screen and relocate cursor to upper left
+```
+
+## Set Screen Height
+
+`height <24|26|30|48|60>`
+
+Change the display height when the current VDP supports it.
+
+| Height | Availability |
+| --- | --- |
+| 24 | All supported modes |
+| 26 | V9938/V9958, including 40-column mode |
+| 30 | F18A, including 40-column mode |
+| 48 | PICO9918 in 80-column mode |
+| 60 | PICO9918 in 80-column mode |
+
+### Examples
+
+```
+[1000.TIPI.]
+$ height 30
+```
+
+```
+[1000.TIPI.]
+$ height 48
 ```
 
 ## History
 
 `history`
 
-List previous commands to terminal. Commands will be numbered most recent first.
-You may also scroll through history at the command prompt by just pressing the up and down arrows. The FCTN-8(REDO) key performs the same as up arrow. When there are no more entries in either direction, you'll receive an empty buffer.
+List previous commands to the terminal, numbered most recent first. You may
+also scroll through history at the prompt with the up and down arrows. FCTN-8
+(redo) acts like the up arrow, and FCTN-E/FCTN-X move through history.
 
-You may also recall an item into the edit buffer using the number of the item, prefixed with an exclamation mark. `!7` recalls the 7th previous command.
+Recall an item into the edit buffer with the number of the item prefixed by an
+exclamation mark. `!7` recalls the 7th previous command.
 
-History is limited to a single item for systems without a SAMS memory board.
+History is stored in SAMS (two 4 KB pages) and works independently of the
+display mode. When history is full, the oldest entry is discarded.
 
 ## Conditional
 
@@ -537,7 +647,7 @@ expressions syntax:
 ### Examples
 
 ```
-BEGIN:
+:BEGIN
 readkey K
 if $(K) == 1 then goto LONE
 if $(K) == 2 then load $(SOMEFILE)
@@ -546,9 +656,11 @@ if not $(K) == Q then goto BEGIN
 
 ## Label
 
-`<label-name>:`
+`:<label-name>`
 
-A custom identifier followed by a colon defines a label that may be branched to using `goto`
+A custom identifier preceded by a colon defines a label that may be branched to
+using `goto`. Labels are only valid inside a script. The old trailing-colon
+form (`name:`) is not supported.
 
 ## Load EA5 Program
 
@@ -575,9 +687,11 @@ $ load PI.HTTP://someserver.net/games/AMBULANCE
 
 ## List IO Subroutines
 
-`lvl2 <crubase>`
+`lvl2 [/a] <crubase>`
 
-List level 2 I/O subprograms in DSR ROM at the specified CRU base address
+List level 2 I/O subprograms in DSR ROM at the specified CRU base address.
+
+`/a` - optional. Show the routine address and name for each entry.
 
 ### Examples
 
@@ -606,13 +720,37 @@ $ cd FUN
 $
 ```
 
+## Page Through Text
+
+`more [filepath]`
+
+Display a DISPLAY/VARIABLE text file one screen at a time. The page size adapts
+to the current screen.
+
+With no filepath, `more` reads the pipeline input from `$PIPEIN`, so
+`dir /w | more` works directly.
+
+Press any key for the next page; press `Q` to stop. If output is redirected,
+`more` prints the whole input without pausing so the target receives the
+complete text.
+
+### Examples
+
+```
+[1000.TIPI.]
+$ more TIPI.README
+
+[1000.TIPI.]
+$ dir /w | more
+```
+
 ## Palette
 
 `palette <rgb-1> <rgb-2> ... <rgb-16>`
 
 `palette [/r]`
 
-Set the first 16 colors in the F18A palette registers. Values are 12 bit upper case hex values. Leading zeros are not necessary.
+Set the first 16 colors in the F18A/PICO9918 palette registers. Values are 12 bit upper case hex values. Leading zeros are not necessary.
 
 `/r` - reset the palette to the TMS9918A standard 16 colors.
 
@@ -798,7 +936,10 @@ Shutdown Raspberry PI operating system
 
 `tipimap [/c] <drive> [path]`
 
-Set or get a tipi drive mapping. If no drive is specified, all configuration items are listed
+Set or get a TIPI drive mapping. If no drive is specified, all configuration items are listed
+
+Supported mappings are `DSK1`–`DSK9`, `URI1`–`URI3`, and `CS1`. `auto` controls
+whether DSK1 is mapped when a PROGRAM image is loaded from a directory.
 
 `/c` - optional. unmap drive
 
@@ -897,23 +1038,27 @@ $ unprotect OLDGAME
 
 `ver`
 
-Display Force Command version information
+Display ForceCommand version information, including the build type (`8-bit
+CART` or `16-bit ROM`).
 
 ### Examples
 
 ```
 [1100.DSK1.]
 $ ver
-Force Command 0.6
-2019-05-11
-www.jedimatt42.com
+ForceCommand 3.0
+...
 ```
 
 ## Set Screen Width
 
 `width <40|80>`
 
-Change display to 40x24 or 80x30 mode. 80 column mode requires F18A video enhancement
+Change the display width. Default heights are 24 for 40 columns, 26 for
+9938/9958 80 columns, and 24 for F18A 80 columns. Use [`height`](#set-screen-height)
+to change the height.
+
+80-column display requires a V9938, V9958, F18A, or PICO9918.
 
 ### Examples
 
@@ -931,7 +1076,7 @@ $ width 80
 
 `xb <program-path>`
 
-Switch a FinalGROM99 to an Extended BASIC cartridge, configured to RUN the specified program. Default cartridge name is TIXB_G with start address 25474. Use variable `XBMOD` to override cartridge name, and `XBADDR` to override start address.
+Switch a FinalGROM99 to an Extended BASIC cartridge, configured to RUN the specified program. Default cartridge name is TIXB_G with start address 25458 (standard TI XB 110). Use variable `XBMOD` to override cartridge name, and `XBADDR` to override start address.
 
 | XB Version              | Program Name          | XBADDR |
 | ----------------------- | --------------------- | ------ |
@@ -991,6 +1136,10 @@ $ XB CALMING
 
 ## System Information
 
-`sysinfo`
+`sysinfo [/m]`
 
-Display some details about current system such as display type, and memory type.
+Display details about the current system, such as display type and memory
+size.
+
+`/m` - optional. Also print the dictionary end, current stack pointer, and the
+SAMS page currently mapped at `0x3000`.

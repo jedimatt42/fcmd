@@ -1,70 +1,117 @@
-Scripts are sequences of commands for Force Command organized in a text file. The TI must be able to open the file in DISPLAY VARIABLE 80 format, such as files created by the editor bundled with Texas Instruments Editor/Assembler package.
+# Scripting
 
-Scripts are invoked by specifying the name of a script on the PATH, or the fully qualified filename. Scripts may invoke other scripts and should return to the calling script when completed.
+Scripts are sequences of ForceCommand commands in a DISPLAY/VARIABLE 80 text
+file. Run a script by entering its name when it is on `PATH`, or by entering its
+fully qualified path. Scripts may run other scripts and return to the caller
+when the nested script finishes.
 
-PATH is a special environment variable that defines what directories should be searched for scripts and binary extension to ForceCommand. By default PATH is not set. It can be set to a `;` semicolon separated list of device and directory names. Path entries should end in a `.`.
+`PATH` is a `;`-separated list of device and directory paths searched for
+scripts and external executables. By default `PATH` is not set. Path entries
+are usually device or directory names ending in `.`, but the trailing period is
+optional.
 
-For example, to have TIPI.BIN. on your path, and DSK5. issue the command:
-
-```
+```text
 PATH=TIPI.BIN.;DSK5.
 ```
 
-Script names are case sensitive, and they cannot be found on the PATH if they coincide with built-in command names.
+Script names are case sensitive, and a built-in command name takes precedence
+over a script of the same name.
 
-This simple example script will set the color to black on cyan, clear the screen, and then display the contents of a text file:
+## Comments
 
+Lines beginning with `REM` or `::` are ignored. `REM` must be the first word on
+the line and is case insensitive. `::` may be followed by any text.
+
+```text
+REM This is a comment
+:: This is also a comment
 ```
+
+## Labels and goto
+
+A label starts with a colon, matching MS-DOS:
+
+```text
+:name
+```
+
+Branch to it with `goto name`. The old trailing-colon form (`name:`) is no
+longer supported.
+
+## Conditionals
+
+`if` evaluates an expression and runs the rest of the line when it is true:
+
+```text
+if <expr> then <command>
+```
+
+The expression syntax is:
+
+```text
+[not] <lvalue> <operator> <rvalue>
+```
+
+`lvalue` and `rvalue` are strings that may contain variable references, and the
+supported operator is `==`.
+
+## Variables
+
+Variables may be used in any command with `$NAME`, or `$(NAME)` when the name
+needs to be separated from following text. Substitutions and escapes are
+processed before an assignment, so `A=$B` stores the expanded value.
+
+```text
+NAME1=FLINSTONE
+echo $NAME1
+echo $(NAME1)A99
+```
+
+See [Variables](Variables.md) for the system variables and prompt escapes.
+
+## Example
+
+This script sets the colors, displays a prompt, reads a key, and branches to a
+label based on the key:
+
+```text
 color 1 7
 cls
-type TIPI.MENU.WELCOME/TXT
-```
-
-Scripts can interact with the user if you want using the `readkey` command. And then you can utilize the conditional command `if` to take an alternative action.
-
-```
-BEGIN:
+:BEGIN
 echo How are you? 1: happy, 2: sad
 readkey K
 if $K == 1 then goto HAPPY
 if $K == 2 then goto SAD
 echo Now I am mad
 goto BEGIN
-HAPPY:
+:HAPPY
 echo Glad to hear that!
 goto BEGIN
-SAD:
+:SAD
 echo Sorry to hear that.
 goto BEGIN
 ```
 
-In the above example a prompt is displayed to the user with the `echo` command. The script then waits for a keypress, and stores the value in the variable `K`. 2 conditional statements check for expected keys, and if matched, invoke a command. In this case they `goto` a label that is defined later in the file. If the conditionals don't change the code flow, then the program says it is mad, and goes back to the beginning.
+Press FCTN-4 (Ctrl-C/Break) or Alt-4 to break out of a running script.
 
-You may press ALT-4 to break out of a script.
+## AUTOCMD - running a script on startup
 
-## AUTOCMD - Running a script on startup
+If the first device on the system has a file named `AUTOCMD`, ForceCommand runs
+it immediately instead of displaying the banner and playing the startup beeps.
 
-If the first device on your system has a file named `AUTOCMD` then this script will be run immediately instead of the display of the Force Command banner and `tipibeeps`.
+The `drives` command lists devices in their search order. The first device in
+that list is where `AUTOCMD` must reside.
 
-The `drives` command will list all the devices in their search order. The first one in that list is the device `AUTOCMD` must reside on for it to be detected.
+Use `f18a` in `AUTOCMD` to select F18A mode on a V9938/F18A hybrid card.
 
-## Script Example
+## Script example: a menu
 
-This example of a MENU script can be saved to a D/V80 file and run in Force Command.
-It shows a number of things:
+This example can be saved to a DISPLAY/VARIABLE 80 file and run from
+ForceCommand. It shows colors, variables, ANSI escape sequences, key input,
+conditionals, labels, cartridge switching, EA5 loading, TIPI mappings, and
+looping:
 
-1. setting color
-1. defining variables
-1. using ANSI escape codes in 'echo' statements
-1. reading a keypress into a variable
-1. using variables and if statements
-1. switching cartridge images
-1. goto statements
-1. loading EA5 programs
-1. setting DSK1 mapping on TIPI
-1. looping
-
-```bash
+```text
 color 1 7
 cls
 CLA=2
@@ -79,7 +126,7 @@ echo \e[6;$(CLB)HD - Tunnels of Doom
 echo \e[8;$(CLB)HC - Old Dark Caves
 echo \e[4;$(CLC)HA - TI Artist Plus
 echo \e[20;$(CLC)HQ - Quit
-INPUT:
+:INPUT
 echo /n \e[24;1H
 readkey K
 if $(K) == X then fg99 TIXB_G
@@ -92,26 +139,24 @@ if $(K) == C then goto CAVES
 if $(K) == Q then goto END
 goto INPUT
 
-LFB:
+:LFB
 tipimap DSK1 TIPI.FB4TH210
 fg99 FBFORTH
 
-TOD:
+:TOD
 tipimap DSK1 TIPI.GAMES.TOD
 load TIPI.GAMES.TODM.TOD:1
 
-ARTIST:
+:ARTIST
 tipimap DSK1 TIPI.DISKS.INSCEBOT
 fg99 TIXB_G
 
-CAVES:
+:CAVES
 tipimap DSK1 TIPI.DISKS.CAVES
 fg99 TIXB_G
 
-END:
+:END
 color 15 4
 cls
 ver
-
 ```
-

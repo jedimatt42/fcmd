@@ -15,7 +15,7 @@ Files:
 #include <fc_api.h>
 
 int main(char* args) {
-  fc_tputs("Hello\n");
+  term_puts("Hello\n");
   return 0;
 }
 ```
@@ -29,7 +29,7 @@ int main(char* args);
 
 This is declared in the provided `fc_api.h`, along with all the Force Command API functions.
 
-To print 'Hello' and a newline to the screen, we define our entrypoint function, main, and in it call to the Force Command terminal-put-string function: fc_tputs. This sends the string of bytes to the terminal display to be interpretted by the ANSI terminal in Force Command.
+To print 'Hello' and a newline to the screen, we define our entrypoint function, main, and in it call to the Force Command terminal-put-string function: term_puts. This sends the string of bytes to the terminal display to be interpretted by the ANSI terminal in Force Command.
 
 We then return 0 to indicate program success. A non-zero value will cause Force Command to display an error message upon return.
 
