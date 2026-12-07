@@ -10,6 +10,11 @@ Dependency-free Python 3 reference implementation for:
 The 4A FCARC executable implements the same formats.  This tool is intended
 for creating/extracting archives on a modern computer and for validating the
 on-TI implementation.
+
+Host paths and TI paths swap their separators: TI uses '.' between path
+components and allows '/' inside a file name, while a host uses '/' between
+components and represents the TI '/' as '.'.  Host "src/one.txt" therefore
+becomes the archive path "src.one/txt" and extracts back to "src/one.txt".
 """
 
 from __future__ import annotations
@@ -94,12 +99,20 @@ def crc16(data: bytes, crc: int = 0xFFFF) -> int:
 
 
 def ensure_ti_component(name: str, sanitize: bool, warn) -> str:
-    """Return a TI-safe 1..10 character path component."""
+    """Return a TI-safe 1..10 character path component.
+
+    A host path component cannot contain '/', but a TI file name can.  The
+    host spelling of a TI '/' is '.', so '.' in a host component becomes '/'
+    here.  The TI path separator ('.') is added by the caller when joining
+    components.
+    """
     if name in ("", ".", ".."):
         raise ValueError("invalid empty path component")
     out = []
     for ch in name:
-        if ch.isalnum() or ch in "-_; &!@#$%^()+{}[]',":
+        if ch == ".":
+            out.append("/")
+        elif ch.isalnum() or ch in "-_; &!@#$%^()+{}[]',/":
             out.append(ch)
         else:
             out.append("_")
@@ -108,7 +121,9 @@ def ensure_ti_component(name: str, sanitize: bool, warn) -> str:
         text = text[:MAX_COMPONENT]
     if not text:
         text = "_"
-    if text != name:
+    # The host-to-TI dot mapping is expected and should not warn.
+    expected = name.replace(".", "/")
+    if text != expected:
         if not sanitize:
             raise ValueError(
                 f"name {name!r} is not a valid TI name (use --sanitize to fix it)"
@@ -118,15 +133,24 @@ def ensure_ti_component(name: str, sanitize: bool, warn) -> str:
 
 
 def host_component(component: str) -> str:
-    """Escape TI filename characters that are illegal on host filesystems.
+    """Convert a TI file name component to a host file name component.
 
-    TI allows printable characters such as '/' in file names.  A host
-    filesystem does not, so extraction percent-escapes them.  The archive
+    TI reserves '.' as the directory separator and allows '/' in a file
+    name.  A host filesystem is the reverse: '/' separates directories and
+    '.' is an ordinary file name character.  Map TI '/' to '.', then
+    percent-escape any remaining host-illegal characters.  The archive
     itself always stores the original TI name.
     """
+    if not component:
+        return component
+    if all(ch == "/" for ch in component):
+        # All-slash TI name: "." and ".." are host directory references.
+        return "".join(f"%{ord(ch):02X}" for ch in component)
     out = []
     for ch in component:
-        if ch == '%' or ch in '/\\:*?"<>|' or ord(ch) < 32:
+        if ch == "/":
+            out.append(".")
+        elif ch == '%' or ch in '\\:*?"<>|' or ord(ch) < 32:
             out.append(f"%{ord(ch):02X}")
         else:
             out.append(ch)
@@ -134,7 +158,18 @@ def host_component(component: str) -> str:
 
 
 def host_path(path: str) -> Path:
+    """Convert a dot-separated TI archive path to a host path."""
     return Path(*(host_component(p) for p in path.split(".")))
+
+
+def host_path_to_ti(path: str) -> str:
+    """Convert a host-style path to a dot-separated TI archive path.
+
+    Host '/' separates components; a host '.' spells a TI '/' inside a
+    component.
+    """
+    parts = [p for p in path.split("/") if p not in ("", ".")]
+    return ".".join(p.replace(".", "/") for p in parts)
 
 
 def validate_ti_path(path: str) -> None:
@@ -900,6 +935,27 @@ def _selected_match(path: str, selected: list[str]) -> bool:
     return False
 
 
+def _selection_matches(path: str, names: list[str]) -> bool:
+    up = path.upper()
+    return any(n.upper() == up or n.upper().startswith(up + ".")
+               for n in names)
+
+
+def _resolve_selection(raw: str, names: list[str], to_ti) -> str:
+    """Accept either an archive path or a host-style path.
+
+    An argument that matches an archive path as written (for example
+    'GAMES.SUB') is kept.  Otherwise it is converted through the host-to-TI
+    mapping (for example 'GAMES/SUB' or 'DIR/ONE.TXT').
+    """
+    if _selection_matches(raw, names):
+        return raw
+    alt = to_ti(raw)
+    if alt and _selection_matches(alt, names):
+        return alt
+    return alt or raw
+
+
 def fcarc_extract(payload: bytes, entries: list[FcarcEntry], outdir: Path,
                   selected: list[str], raw_mode: bool, force: bool) -> list[str]:
     written = []
@@ -1015,9 +1071,11 @@ def collect_sources(sources: list[Path], recursive: bool, sanitize: bool,
     dirs: list[str] = []
     seen: set[str] = set()
 
-    def add_file(archive_path: str, host: Path) -> None:
+    # Work with lists of host components.  A mapped TI component may itself
+    # contain '/', so an already-joined archive path must never be split again.
+    def add_file(host_parts: list[str], host: Path) -> None:
         parts = [ensure_ti_component(p, sanitize, _warn)
-                 for p in archive_path.split("/") if p != ""]
+                 for p in host_parts]
         path = ".".join(parts)
         validate_ti_path(path)
         if path.upper() in seen:
@@ -1025,9 +1083,9 @@ def collect_sources(sources: list[Path], recursive: bool, sanitize: bool,
         seen.add(path.upper())
         files.append((path, make_ti(host, parts[-1])))
 
-    def add_dir(archive_path: str) -> None:
+    def add_dir(host_parts: list[str]) -> None:
         parts = [ensure_ti_component(p, sanitize, _warn)
-                 for p in archive_path.split("/") if p != ""]
+                 for p in host_parts]
         path = ".".join(parts)
         validate_ti_path(path)
         if path.upper() not in seen:
@@ -1042,18 +1100,17 @@ def collect_sources(sources: list[Path], recursive: bool, sanitize: bool,
                 raise ValueError("create-ti does not accept a directory source")
             if not recursive:
                 raise ValueError(f"source is a directory: {src} (use --recursive)")
-            root_name = ensure_ti_component(src.name, sanitize, _warn)
-            add_dir(root_name)
+            add_dir([src.name])
             for dirpath, dirnames, filenames in os.walk(src):
                 rel = Path(dirpath).relative_to(src)
-                archive_dir = root_name
+                archive_dir = [src.name]
                 if str(rel) != ".":
-                    archive_dir += "/" + "/".join(rel.parts)
+                    archive_dir += list(rel.parts)
                     add_dir(archive_dir)
                 for fn in filenames:
-                    add_file(archive_dir + "/" + fn, Path(dirpath) / fn)
+                    add_file(archive_dir + [fn], Path(dirpath) / fn)
         else:
-            add_file(src.name, src)
+            add_file([src.name], src)
 
     return files, dirs
 
@@ -1105,13 +1162,19 @@ def cmd_extract(args) -> int:
     fmt = detect_format(payload)
     outdir = Path(args.out or ".").resolve()
     outdir.mkdir(parents=True, exist_ok=True)
-    selected = [s.replace("/", ".") for s in args.paths]
     if fmt == "fcarc":
         _, entries = fcarc_parse(payload)
+        names = [e.path for e in entries]
+        selected = [_resolve_selection(s, names, host_path_to_ti)
+                    for s in args.paths]
         written = fcarc_extract(payload, entries, outdir, selected,
                                 args.raw, args.force)
     else:
         raw = legacy_decompress(payload)
+        entries, _ = legacy_parse(raw)
+        names = [e.name for e in entries]
+        selected = [_resolve_selection(s, names, lambda p: p.replace(".", "/"))
+                    for s in args.paths]
         written = legacy_extract(raw, outdir, args.raw, args.force, selected)
     for name in written:
         print(name)

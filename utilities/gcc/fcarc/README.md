@@ -164,10 +164,20 @@ When copying a host-created archive to TIPI or an emulator, use `--tifiles` so
 the file is wrapped as a proper TI `INT/FIX 128` or `DIS/FIX 128` file. On the
 4A, `FCARC` creates the correct TI file type directly through the DSR.
 
-TI permits printable characters such as `/` in file names. The 4A tool
-preserves them exactly. A host filesystem cannot represent `/` in a file name,
-so host extraction percent-escapes host-illegal characters: a TI file
-`A/B` is extracted as `A%2FB`. The archive itself always stores `A/B`.
+TI reserves `.` as the directory separator and permits `/` in file names.
+A host filesystem is the reverse: `/` separates directories and `.` is an
+ordinary file name character. The host tool therefore swaps them:
+
+| Meaning | TI | Host |
+| --- | --- | --- |
+| directory separator | `.` | `/` |
+| `/` inside a file name | `/` | `.` |
+
+For example, the host path `src/one.txt` is stored as the archive path
+`src.one/txt` (directory `src`, file `one/txt`), and extracting that archive
+path produces `src/one.txt` again. The archive itself always stores the TI
+spelling. Any other character a host filesystem cannot represent is still
+percent-escaped.
 
 Run the tests with:
 

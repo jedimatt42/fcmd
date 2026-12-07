@@ -76,7 +76,12 @@ test-fcarc:
 forcecmd_$(VER).zip: build_0x6000 build_0x0000 subdirs support
 	rm -f $@
 	zip -j $@ README.md build_0x0000/FCMD_0000.bin build_0x0000/FCMDG1.bin build_0x6000/FCMD.RPK build_0x6000/FCMDC.bin build_0x6000/FCMDG.bin
-	zip -r $@ $(SUPPORT) fcsdk scripts/fcarc.py scripts/test_fcarc.py utilities/gcc/fcarc/README.md
+	zip -r $@ $(SUPPORT) fcsdk
+	rm -rf build_zip
+	mkdir -p build_zip/fcarc
+	cp scripts/fcarc.py utilities/gcc/fcarc/README.md build_zip/fcarc/
+	cd build_zip && zip -r ../$@ fcarc
+	rm -rf build_zip
 
 clean:
 	rm -f forcecmd_*.zip
@@ -85,7 +90,7 @@ clean:
 	rm -f *.RPK
 	rm -f APITEST.DSK
 	rm -f linkfile.m4 linkfile fcsdk.linkfile
-	rm -fr build_0x6000 build_0x0000
+	rm -fr build_0x6000 build_0x0000 build_zip
 	$(MAKE) -C FC clean
 	for d in $(SUBDIRS); do $(MAKE) -C example/gcc/$$d clean; done
 	for d in $(UTIL_SUBDIRS); do $(MAKE) -C utilities/gcc/$$d clean; done

@@ -113,7 +113,8 @@ class LegacyTests(unittest.TestCase):
             self.assertTrue((out / "TWO").exists())
 
     def test_slash_in_ti_name(self):
-        # '/' is a TI filename character, not a host separator.
+        # '/' is a TI filename character, not a host separator.  On the host
+        # it is spelled '.' because '.' is the TI directory separator.
         files = [ti_program("A/B", b"slash name" * 10)]
         payload = fcarc.legacy_create(files, compressed=True)
         raw = fcarc.lzw_decompress(payload)
@@ -122,8 +123,8 @@ class LegacyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)
             written = fcarc.legacy_extract(raw, out, raw_mode=True, force=True)
-            self.assertEqual(written, [str(out / "A%2FB")])
-            self.assertTrue((out / "A%2FB").exists())
+            self.assertEqual(written, [str(out / "A.B")])
+            self.assertTrue((out / "A.B").exists())
 
     def test_slash_in_fcarc_path(self):
         files = [("DIR.A/B", ti_program("A/B", b"slash name" * 10))]
@@ -133,7 +134,7 @@ class LegacyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             out = Path(td)
             fcarc.fcarc_extract(payload, entries, out, [], False, True)
-            self.assertTrue((out / "DIR" / "A%2FB").exists())
+            self.assertTrue((out / "DIR" / "A.B").exists())
 
     def test_real_samples(self):
         samples = [
@@ -239,8 +240,62 @@ class FcarcTests(unittest.TestCase):
         fcarc.validate_ti_path("GAMES.LEVEL1.FILE")
         # '/' is a legal TI filename character, not a host path separator.
         fcarc.validate_ti_path("DIR.A/B")
-        self.assertEqual(fcarc.host_component("A/B"), "A%2FB")
-        self.assertEqual(str(fcarc.host_path("DIR.A/B")), "DIR/A%2FB")
+        self.assertEqual(fcarc.host_component("A/B"), "A.B")
+        self.assertEqual(str(fcarc.host_path("DIR.A/B")), "DIR/A.B")
+        self.assertEqual(fcarc.host_path_to_ti("DIR/A.B"), "DIR.A/B")
+        self.assertEqual(fcarc.ensure_ti_component("one.txt", True,
+                                                   lambda msg: None),
+                         "one/txt")
+        self.assertEqual(fcarc.host_component("/"), "%2F")
+
+    def test_host_ti_mapping_roundtrip(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "my.dir"
+            src.mkdir()
+            (src / "one.txt").write_bytes(b"one\n")
+            (src / "two.bin").write_bytes(b"two\n")
+
+            def make_ti(host, name):
+                return fcarc.read_ti_file(host, name=name)
+
+            files, dirs = fcarc.collect_sources(
+                [src], recursive=True, sanitize=False, make_ti=make_ti,
+                create_ti=False)
+            self.assertEqual(sorted(p for p, _ in files),
+                             ["my/dir.one/txt", "my/dir.two/bin"])
+            self.assertEqual(dirs, ["my/dir"])
+            payload = fcarc.fcarc_create(files, dirs)
+            _, entries = fcarc.fcarc_parse(payload)
+            out = root / "out"
+            written = fcarc.fcarc_extract(payload, entries, out, [], True, True)
+            self.assertEqual(len(written), 2)
+            self.assertEqual((out / "my.dir" / "one.txt").read_bytes(),
+                             b"one\n" + b"\0" * 252)
+            self.assertEqual((out / "my.dir" / "two.bin").read_bytes(),
+                             b"two\n" + b"\0" * 252)
+
+    def test_legacy_host_dot_to_slash(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "A.B").write_bytes(b"data")
+
+            def make_ti(host, name):
+                return fcarc.read_ti_file(host, name=name)
+
+            files, _ = fcarc.collect_sources(
+                [root / "A.B"], recursive=False, sanitize=False,
+                make_ti=make_ti, create_ti=True)
+            self.assertEqual(files[0][0], "A/B")
+            payload = fcarc.legacy_create([f for _, f in files])
+            raw = fcarc.legacy_decompress(payload)
+            entries, _ = fcarc.legacy_parse(raw)
+            self.assertEqual(entries[0].name, "A/B")
+            out = root / "out"
+            out.mkdir()
+            written = fcarc.legacy_extract(raw, out, True, True)
+            self.assertEqual(written, [str(out / "A.B")])
+            self.assertTrue((out / "A.B").exists())
 
     def test_create_ti_rejects_directory(self):
         with tempfile.TemporaryDirectory() as td:
@@ -276,16 +331,36 @@ class CliTests(unittest.TestCase):
             with contextlib.redirect_stdout(buf):
                 rc = fcarc.main(["list", str(archive)])
             self.assertEqual(rc, 0)
-            self.assertIn("src.one_txt", buf.getvalue())
-            self.assertIn("src.sub.two_txt", buf.getvalue())
+            self.assertIn("src.one/txt", buf.getvalue())
+            self.assertIn("src.sub.two/txt", buf.getvalue())
 
             out = root / "out"
             with contextlib.redirect_stdout(io.StringIO()):
                 rc = fcarc.main(["extract", str(archive), "--out", str(out),
                                  "--raw", "--force"])
             self.assertEqual(rc, 0)
-            self.assertEqual((out / "src" / "one_txt").read_bytes(),
+            self.assertEqual((out / "src" / "one.txt").read_bytes(),
                              b"one\n" + b"\0" * 252)
+
+    def test_extract_selection_forms(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = root / "src"
+            src.mkdir()
+            (src / "one.txt").write_bytes(b"one\n")
+            archive = root / "a.fca"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = fcarc.main(["create", str(archive), str(src),
+                                 "--recursive"])
+            self.assertEqual(rc, 0)
+            for sel in ("src.one/txt", "src/one.txt"):
+                with self.subTest(sel=sel):
+                    out = root / sel.replace("/", "_").replace(".", "_")
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        rc = fcarc.main(["extract", str(archive), sel,
+                                         "--out", str(out), "--raw", "--force"])
+                    self.assertEqual(rc, 0)
+                    self.assertTrue((out / "src" / "one.txt").exists())
 
     def test_create_ti_cli_rejects_dir(self):
         with tempfile.TemporaryDirectory() as td:
