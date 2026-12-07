@@ -20,7 +20,7 @@ Highlights:
 ## Quick start
 
 Prerequisites: xdt99, Python 3.8+, and
-[tms9900-gcc 1.31](https://github.com/mburkley/tms9900-gcc).
+[tms9900-gcc 1.33](https://github.com/mburkley/tms9900-gcc).
 
 ```bash
 make clean
