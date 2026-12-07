@@ -152,11 +152,10 @@ for creating, listing, extracting, and testing both formats on a modern
 computer. See `utilities/gcc/fcarc/README.md` for the format specification and
 usage details.
 
-## End Users Wiki
+## Documentation
 
-The following wiki contains documentation for how to use, and where to find the pre-built binaries:
-
-[Force Command Github Wiki](https://github.com/jedimatt42/fcmd/wiki)
+The [documentation](docs/README.md) covers how to use ForceCommand and where
+to find the pre-built binaries.
 
 I also post the binaries on Atariage:
 
@@ -164,7 +163,7 @@ I also post the binaries on Atariage:
 
 ### Help
 
-There is a built in help command, it will list the commands/topics, then `help <topic>` for further help. These are also all documented on the [Force Command Github Wiki](https://github.com/jedimatt42/fcmd/wiki)
+There is a built in help command, it will list the commands/topics, then `help <topic>` for further help. These are also all documented in the [command reference](docs/Commands.md).
 
 ## Building
 
