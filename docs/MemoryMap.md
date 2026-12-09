@@ -1,286 +1,301 @@
 # ForceCommand memory map
 
-This document describes the current ForceCommand shell, stack, dictionary, and
-external executable memory layout. Addresses are CPU addresses unless marked as
-SAMS page numbers.
+This document describes the memory model that ForceCommand presents to
+executables and extension programs. Addresses are CPU addresses unless marked
+as SAMS page numbers or VRAM addresses.
+
+ForceCommand reserves its internal layout. Applications must use the API to
+read variables, access files, allocate SAMS pages, and query VDP tables; they
+must not depend on internal addresses beyond the fixed API entry words listed
+below.
 
 ## CPU address space
 
 | Range | Use |
 | --- | --- |
-| `0x0000–0x1FFF` | Console ROM |
-| `0x2000–0x3FFF` | Lower memory expansion, 8 KB |
-| `0x4000–0x5FFF` | DSR space and SAMS mapper registers |
-| `0x6000–0x7FFF` | Cartridge ROM space |
+| `0x0000–0x1FFF` | Console ROM, or ForceCommand for the console-ROM build |
+| `0x2000–0x2FFF` | ForceCommand lower-expansion workspace |
+| `0x3000–0x3FFF` | C stack window (shell or active executable) |
+| `0x4000–0x5FFF` | DSR ROM space and SAMS mapper registers |
+| `0x6000–0x7FFF` | ForceCommand cartridge ROM bank window |
 | `0x8000–0x9FFF` | Cartridge/device space; speech synthesizer at `>9000` |
-| `0xA000–0xFFFF` | Upper memory expansion, 24 KB |
+| `0xA000–0xFFFF` | Executable code, data, and image memory |
 
-On standard SAMS hardware, RAM can be mapped only at:
+The lower 8 KB expansion (`0x2000–0x3FFF`) belongs to ForceCommand. It holds the
+API entry words, global data, the DSR list, the system dictionary (variables
+and aliases), the shell heap, and the C stack. The exact layout below the stack
+is internal and changes as the shell grows; executables must not write there.
 
-- `0x2000–0x2FFF`
-- `0x3000–0x3FFF`
-- `0xA000–0xF000` in 4 KB windows
+`0x4000–0x5FFF` is not general-purpose RAM on a standard TI-99/4A. It is where
+DSR ROMs are paged in and where the SAMS mapper registers live when SAMS is
+enabled. SAMS RAM can be mapped only at `0x2000–0x2FFF`, `0x3000–0x3FFF`, and
+`0xA000–0xF000` in 4 KB windows; `0x8000` and `0x9000` cannot be used for SAMS
+RAM.
 
-`0x8000` and `0x9000` cannot be used for SAMS RAM. `0x4000–0x5FFF` is where the
-SAMS mapper registers themselves live when CRU bit 0 is enabled.
+## API entry words
 
-## FC shell lower 8 KB
+The fixed words used by every executable API call are part of the contract:
 
-The `0x0000` console build currently uses:
-
-| Range | Contents |
-| --- | --- |
-| `0x2000–0x203D` | API data table: `fc_api`, `trampdata`, `stramp`, `procInfoPtr`, GCC branch table, FC-CC pointers |
-| `0x203E–0x20A5` | Remaining `.data`: CROM trampoline, VDP buffers, `heap_end`, `sams_stack_page`, display settings, etc. |
-| `0x20A6–0x29B1` | `.bss`, size `0x090C` (2,316 bytes) |
-| `0x29B2` | `__BSS_END` |
-| `0x29B2` upward | DSR list, then dictionary, then post-dictionary heap |
-| `0x2F00` | `__LOWER_LIMIT` |
-| `0x2F00–0x2FFF` | Unused cushion; not runtime-checked |
-| `0x3000` | `__STACK_BOTTOM` |
-| `0x3000–0x3FFF` | C stack, grows down from `0x4000` |
-| `0x4000` | `__STACK_TOP` |
-
-The `0x6000` cart build differs slightly:
-
-| Range | Contents |
-| --- | --- |
-| `0x2000–0x2085` | `.data`, size `0x86` |
-| `0x2086–0x2991` | `.bss`, size `0x090C` |
-| `0x2992` | `__BSS_END` |
-| `0x2F00` | `__LOWER_LIMIT` |
-| `0x3000–0x3FFF` | C stack |
-
-Key fixed symbols in the `0x0000` build:
-
-```text
-__DATA_START      0x2000
-__DATA_END        0x20A6
-__BSS_START       0x20A6
-__BSS_END         0x29B2
-system_dict       0x20AA
-dsrList           0x20AE
-currentDsr        0x230C
-currentPath       0x2310
-heap_end          0x206A
-heap_ceiling      0x244C
-sams_next_page    0x26DE
-sams_total_pages  0x26E0
-sams_stack_page   0x206C
-activeProcInfo    0x26CA
-__LOWER_LIMIT     0x2F00
-__STACK_BOTTOM    0x3000
-__STACK_TOP       0x4000
-__STATS_STACK     0x1000
-```
-
-## Dynamic lower-memory region
-
-The area from `0x29B2` to `0x2F00` is shared dynamically:
-
-```text
-__BSS_END
-  ↓
-DSR list allocations
-  ↓
-dictionary entries
-  ↓
-post-dictionary heap allocations
-  ↓
-__LOWER_LIMIT (0x2F00)
-```
-
-### DSR list
-
-`loadDriveDSRs()` runs before `dict_init()` and allocates one
-`DeviceServiceRoutine` per discovered drive plus a terminating sentinel:
-
-```text
-16 × (number of drive DSRs + 1) bytes
-```
-
-This list starts at `__BSS_END`. For example, with 3 drive DSRs:
-
-```text
-0x29B2 + 16 × 4 = 0x29F2
-```
-
-The dictionary starts at the heap pointer after these allocations, not
-necessarily at `0x29B2`.
-
-### Dictionary
-
-`system_dict` entries live at the post-DSR `heap_end` and grow upward:
-
-```c
-struct DictEntry {
-    char type;
-    char keylen;
-    char vallen;
-    char data[];   // key NUL value NUL
-};
-```
-
-Entry size is `5 + keylen + vallen` bytes.
-
-`dict_put()` checks the projected new end against:
-
-- `__LOWER_LIMIT` (`0x2F00`)
-- `heap_ceiling`, the lowest live allocation made after dictionary
-  initialization, if any
-
-If either would be crossed, `dict_put()` returns failure; `var_set()` then
-returns `VAR_ERR_ENV_FULL`, and `alias_set()` reports that the alias table is
-full. A rejected update leaves the previous value intact.
-
-Pre-dictionary allocations such as the DSR list live below the dictionary and
-do not constrain dictionary growth. A live post-dictionary heap allocation does
-constrain it until that allocation is freed.
-
-### Heap
-
-`alloc()` allocates upward from `heap_end`. It:
-
-- moves `heap_end` above the current dictionary end
-- refuses allocations past `__LOWER_LIMIT`
-- keeps at least 512 bytes between the heap and the current stack pointer
-- records `heap_ceiling` on the first allocation made after dictionary
-  initialization
-
-`free()` restores `heap_end` and clears `heap_ceiling` when the heap is fully
-released.
-
-## C stack
-
-`crt0.c` sets the stack pointer to `__STACK_TOP` (`0x4000`) after initializing
-SAMS. Lower-expansion page 1 holds the shell's C stack:
-
-```text
-0x3000–0x3FFF   4,096-byte stack window
-0x4000          initial SP
-```
-
-The shell and every executable use the full window, but with different physical
-SAMS pages:
-
-- the shell runs on SAMS page 1;
-- before an executable is entered, `handleExecutable()` allocates one SAMS page
-  and `run_external()` maps it at `0x3000`, then sets `r10 = 0x4000`;
-- on return, `run_external_resume` maps the caller's page back before restoring
-  `r10` and `r11`;
-- `fc_exit` jumps to the same resume path instead of restoring `r10` itself.
-
-Consequences:
-
-- each executable and each nested executable gets a fresh 4 KB stack;
-- the caller's stack page is preserved while a child runs;
-- external API calls, banked calls, and callbacks use the executable's stack;
-- `ProcInfo` cannot live on the executable stack, because that page is unmapped
-  while the caller is suspended. The active context is `activeProcInfo` in
-  page 0, reached through `procInfoPtr`;
-- the resume path uses no stack until the caller's page is mapped back.
-
-There is no runtime stack guard. The `0x2F00–0x2FFF` range is unused cushion;
-compiled code can run past it before control returns.
-
-External programs must not call `sams_map_page` for the `0x3000` window: it is
-the running C stack, and remapping it invalidates the caller's frames.
-
-## Upper expansion and SAMS
-
-SAMS is required. `init_sams()` detects the installed pages, and `main()` refuses
-to start unless at least `SAMS_MIN_PAGES` (32 pages, 128 KB) are present. That
-is the smallest size SAMS hardware was produced in.
-
-SAMS pages are 4 KB. At FC startup:
-
-| SAMS page | Mapped at | Owner |
+| Address | Name | Meaning |
 | --- | --- | --- |
-| 0 | `0x2000` | FC lower `.data` / `.bss` |
+| `>2000` | `FC_SYS` | address of the ForceCommand API entry point |
+| `>2002` | `FC_API_INDEX` | API index for the current call |
+| `>2004` | `FC_SAMS_TRAMP` | address of the SAMS bank trampoline |
+| `>2006` | `procInfoPtr` | reserved for ForceCommand process state |
+
+The actual API dispatch table is in ROM. Applications call it through `FC_SYS`
+and `FC_API_INDEX`; they do not need the ROM table address.
+
+The C stack occupies `0x3000–0x3FFF` and grows down from `0x4000`. The shell and
+each executable use a different physical SAMS page in that same window.
+
+## SAMS page assignment
+
+SAMS is required. At least 128 KB (32 pages of 4 KB) must be present. The
+initial page allocation at startup is:
+
+| SAMS page | Mapped at | Contents |
+| --- | --- | --- |
+| 0 | `0x2000` | ForceCommand lower-expansion data/globals |
 | 1 | `0x3000` | Shell C stack |
 | 2 | `0xB000` | Command history |
 | 3 | `0xC000` | Command history |
-| 4+ | `0xA000`… | External program code/data, then one private stack page |
+| 4 and above | `0xA000`–`0xFFFF` | Executable code/data pages |
 
-`init_sams()` maps page 0 at `0x2000`, page 1 at `0x3000`, and sets
-`sams_next_page = 2`. `history_init()` allocates pages 2 and 3, so the first
-external SAMS program normally gets base page 4. The executable's private
-stack page is allocated after its code/data pages, so it is the highest page
-in that program's block and is freed with the rest on return.
+Pages 4 and above are assigned as programs load. An executable also receives
+one private stack page, mapped at `0x3000` only while that program runs. The
+page number is not stable: use the `sams_alloc_pages` API rather than assuming
+that a particular page is free or that pages above 3 are available.
 
-### Paged external executable
+## Executable memory
 
-A paged external program uses:
+A flat executable is loaded into six SAMS pages mapped at `0xA000–0xFFFF`.
+A paged executable uses:
 
 | Range | Contents |
 | --- | --- |
-| `0xA000–0xBFFF` | Currently mapped 8 KB code bank, two SAMS pages |
-| `0xC000–0xFFFF` | Data/BSS window, four SAMS pages |
-| `0x3000–0x3FFF` | The executable's private 4 KB C stack |
+| `0xA000–0xBFFF` | Current 8 KB code bank |
+| `0xC000–0xFFFF` | Data/BSS window |
+| `0x3000–0x3FFF` | The executable's private C stack |
 
-The loader reads `codePages` from the program header, then allocates:
+The loader allocates the code pages, at least four data pages, and one stack
+page. Nested executables each receive a fresh stack page; the caller's stack
+page is restored before control returns. See [Executables](Executables.md) for
+the header format and loading rules.
 
-```text
-codePages + max(4, dataPages) + 1 stack page
-```
+`sysinfo /m` reports the live dictionary end, the current stack pointer, and
+the SAMS page mapped at `0x3000`.
 
-Code pages alternate at `0xA000` and `0xB000`. Data pages map at `0xC000`,
-`0xD000`, `0xE000`, and `0xF000`. The stack page maps at `0x3000` only while
-the program runs.
+## VDP memory
 
-Example page use, assuming base page 4:
+Addresses in this section are VDP VRAM addresses. Text and TMS9918A-compatible
+modes use `0x0000–0x3FFF`. V9938/V9958 bitmap modes use the larger VRAM
+address space and may place tables above `0x3FFF`.
 
-| Program | Code pages | Data pages | Stack | Total |
-| --- | --- | --- | --- | --- |
-| FCARC | 4–11 (8 pages) | 12–15 (4 pages) | 16 | 13 pages |
-| FCUNARC | 4–13 (10 pages) | 14–17 (4 pages) | 18 | 15 pages |
+The table addresses below are what ForceCommand programs for each mode. Use
+`gfx_get_info` at runtime to read the live name, pattern, colour, and sprite
+table addresses rather than assuming the values in this document.
 
-Only the first data page contains the loaded `.data` image. The external
-`main()` zeroes `.bss` across the remaining data pages.
+Unlisted VRAM is unused by ForceCommand for that mode. The PAB, filename
+buffer, and file data buffer are reserved for DSR and level-2 I/O; applications
+must not reuse them for their own data.
 
-`stramp` maps a target 8 KB code bank into `0xA000`/`0xB000`, calls the target,
-then remaps the caller's bank. The lower stack page is not touched by code-bank
-switching.
+### F18A/PICO9918 GPU workspace
 
-On return, `run_external_resume` maps the caller's page back at `0x3000`, then
-`handleExecutable()` frees the external program's SAMS pages (including its
-stack page) and restores the previous `0xA000–0xF000` mapping snapshot.
+When F18A/PICO9918 GPU support is active, this VRAM is reserved:
 
-### Flat external executable
+| Range | Use |
+| --- | --- |
+| `0x3D00–0x3D3B` | GPU base image staging |
+| `0x3E00–0x3E1F` | GPU bootstrap |
+| `0x3F00–0x3F2F` | GPU mailbox and parameter block |
 
-A flat (non-paged) FC executable is loaded into six freshly allocated SAMS pages
-mapped at `0xA000–0xFFFF` and gets its own 4 KB stack page at `0x3000`. On
-return, `handleExecutable()` frees those pages and restores the previous
-mapping.
+The text layouts below keep this range clear. Graphics layouts that place a
+framebuffer or sprite table over it cannot use GPU acceleration at the same
+time.
 
-## FC-CC paged heap
+## Text modes
 
-`src/fc_cc_heap.c` implements the Expanse `sams_malloc` / `sams_calloc` /
-`sams_free` heap.
+### 40x24 text (TMS9918A/TMS9929A, V9938/V9958, F18A)
 
-- `MAX_HEAP_PAGES` is 256 concurrent heap pages.
-- The resident table stores only the page id plus a full-page flag.
-- Each heap page stores its own free-list head in the first word of the page.
-- Blocks are allocated within a single 4 KB page; handles contain a 12-bit
-  offset and a 16-bit SAMS page id.
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x03BF` | Name table |
+| `0x0800–0x0FFF` | Character pattern table |
+| `0x2160` | PAB |
+| `0x2300–0x23FF` | Filename/parameter buffer |
+| `0x2400–0x34FF` | File data buffer (17 sectors) |
+| `0x3D00–0x3F2F` | F18A/PICO9918 GPU workspace, when active |
 
-The heap is separate from the lower-expansion `alloc()` heap used by the shell.
+### 80x24 text (V9938/V9958)
 
-## Inspecting the live layout
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x077F` | Name table |
+| `0x1000–0x17FF` | Character pattern table |
+| `0x2160` | PAB |
+| `0x2300–0x23FF` | Filename/parameter buffer |
+| `0x2400–0x34FF` | File data buffer (17 sectors) |
+| `0x3D00–0x3F2F` | F18A/PICO9918 GPU workspace, when active |
 
-Use:
+### 80x26 text (V9938/V9958)
 
-```text
-sysinfo /m
-```
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x081F` | Name table |
+| `0x1000–0x17FF` | Character pattern table |
+| `0x2160` | PAB |
+| `0x2300–0x23FF` | Filename/parameter buffer |
+| `0x2400–0x34FF` | File data buffer (17 sectors) |
+| `0x3D00–0x3F2F` | F18A/PICO9918 GPU workspace, when active |
 
-This adds a line like:
+### F18A/PICO9918 80x24 attribute text
 
-```text
-Dict:    29C4  SP: 3F1E  Stack: 1
-```
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x077F` | Name table |
+| `0x0800–0x0FFF` | Sprite pattern table |
+| `0x0A00–0x0A7F` | Sprite attribute table (overlaps sprite patterns) |
+| `0x1000–0x17FF` | Character pattern table |
+| `0x1800–0x1F7F` | Position attribute table |
+| `0x2160` | PAB |
+| `0x2300–0x23FF` | Filename/parameter buffer |
+| `0x2400–0x34FF` | File data buffer (17 sectors) |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
 
-`Dict:` is the current `system_dict.end`. `SP:` is the live `r10` inside
-`handleSysInfo()` while printing. `Stack:` is the SAMS page currently mapped at
-`0x3000` (`sams_stack_page`): 1 in the shell, or the running executable's
-private stack page.
+### F18A 80x30 attribute text
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x095F` | Name table |
+| `0x0800–0x0FFF` | Sprite pattern table (overlaps the name table) |
+| `0x0A00–0x0A7F` | Sprite attribute table |
+| `0x1000–0x17FF` | Character pattern table |
+| `0x1800–0x215F` | Position attribute table |
+| `0x2160` | PAB |
+| `0x2300–0x23FF` | Filename/parameter buffer |
+| `0x2400–0x34FF` | File data buffer (17 sectors) |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
+
+### PICO9918 80x48 attribute text
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x0EFF` | Name table |
+| `0x0F00–0x0F7F` | Sprite attribute table |
+| `0x1000–0x17FF` | Character and sprite pattern table |
+| `0x1800–0x26FF` | Position attribute table |
+| `0x2700` | PAB |
+| `0x2900–0x29FF` | Filename/parameter buffer |
+| `0x2A00–0x3AFF` | File data buffer (17 sectors) |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
+
+### PICO9918 80x60 attribute text
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x12BF` | Name table |
+| `0x1300–0x137F` | Sprite attribute table |
+| `0x1380–0x263F` | Position attribute table |
+| `0x2640` | PAB |
+| `0x2800–0x2FFF` | Character and sprite pattern table |
+| `0x3000–0x30FF` | Filename/parameter buffer |
+| `0x3100–0x3CFF` | File data buffer (12 sectors) |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
+
+## TMS9918A-compatible graphics modes
+
+### Graphics 1 (tile graphics)
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x02FF` | Name table |
+| `0x0300–0x037F` | Sprite attribute table |
+| `0x0380–0x039F` | Colour table |
+| `0x0800–0x0FFF` | Character pattern and sprite pattern table |
+| `0x2800–0x28FF` | Filename/parameter buffer |
+| `0x2900–0x34FF` | File data buffer (12 sectors) |
+| `0x3A00` | PAB |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
+
+Graphics 1 is a tile mode. The character and sprite pattern tables intentionally
+share `0x0800–0x0FFF`; use the tile and sprite APIs rather than pixel calls.
+
+### Graphics 2 (bitmap graphics)
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x17FF` | Pattern (bitmap) table |
+| `0x1800–0x1AFF` | Name table |
+| `0x1B00–0x1B7F` | Sprite attribute table |
+| `0x1C00–0x1CFF` | Filename/parameter buffer |
+| `0x1D00` | PAB |
+| `0x1E00–0x1FFF` | File data buffer (2 sectors) |
+| `0x2000–0x37FF` | Colour table |
+| `0x3800–0x3FFF` | Sprite pattern table |
+
+The F18A/PICO9918 GPU workspace at `>3D00–>3F2F` overlaps the Graphics 2 sprite
+pattern table, so GPU acceleration is not available together with those
+sprites.
+
+### Multicolor
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x07FF` | Pattern table |
+| `0x0800–0x0AFF` | Name table |
+| `0x1000–0x17FF` | Sprite pattern table |
+| `0x1B00–0x1B7F` | Sprite attribute table |
+| `0x2800–0x28FF` | Filename/parameter buffer |
+| `0x2900–0x34FF` | File data buffer (12 sectors) |
+| `0x3B00` | PAB |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
+
+Multicolor has no colour table; colour comes from the four bytes of each
+pattern definition.
+
+## V9938/V9958 graphics modes
+
+### Graphics 3
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x17FF` | Pattern (bitmap) table |
+| `0x1800–0x1AFF` | Name table |
+| `0x1C00–0x1CFF` | Filename/parameter buffer |
+| `0x1D00` | PAB |
+| `0x1E00–0x1FFF` | File data buffer (2 sectors) |
+| `0x2000–0x37FF` | Colour table |
+| `0x3D00–0x3F2F` | GPU workspace, when active |
+
+Graphics 3 uses the TMS9918A-compatible name/pattern/colour layout but is
+displayed by a V9938 or V9958. It does not use sprites.
+
+### Graphics 4 and Graphics 5 (two pages)
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0x69FF` | Page 0 bitmap |
+| `0x7000–0x77FF` | Sprite pattern table |
+| `0x7A00–0x7A7F` | Sprite attribute table |
+| `0x8000–0xE9FF` | Page 1 bitmap |
+| `0xEC00` | PAB |
+| `0xEF00–0xEFFF` | Filename/parameter buffer |
+| `0xF000–0xFDFF` | File data buffer (14 sectors) |
+
+Both pages are 32 KB apart. ForceCommand currently requires the display page
+and draw page to be the same. These modes use the V9938/V9958 palette, not a
+VRAM colour table.
+
+### Graphics 6, Graphics 7, and YJK
+
+| Range | Contents |
+| --- | --- |
+| `0x0000–0xD3FF` | Pattern/bitmap table |
+| `0xD400` | PAB |
+| `0xD500–0xD5FF` | Filename/parameter buffer |
+| `0xD600–0xFBFF` | File data buffer (38 sectors) |
+
+These modes use the V9938/V9958 palette. Graphics 7 and the three YJK modes use
+one byte per pixel with a 256x212 bitmap; Graphics 6 is 512x212 with one byte
+per two pixels. They do not use sprites in the ForceCommand API.

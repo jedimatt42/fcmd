@@ -161,7 +161,8 @@ addresses, screen size, and capabilities. The older `display_info` API was
 removed in 3.0; use `gfx_get_info` and `sys_info` instead.
 
 `ioports.h` provides macros and inline helpers for direct VDP port and memory
-access.
+access. See the [Memory Map](MemoryMap.md) for the VRAM layout of each text and
+graphics mode.
 
 ## Migrating from 2.x
 
