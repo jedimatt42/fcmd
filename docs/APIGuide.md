@@ -23,7 +23,7 @@ other conveniences.
 * [API calling convention](../internal-docs/api-calling.md) — detailed ABI notes
 * [Graphics API](../internal-docs/graphics.md)
 * [Text UI API](../internal-docs/tui.md)
-* [Sound player](../internal-docs/soundplayer.md)
+* [Sound API](Sound.md)
 
 The API is **not source or binary compatible with ForceCommand 2.x**. Rebuild
 the ROM and all executables together. The executable magic changed from `>FCFC`
@@ -128,7 +128,8 @@ preserve.
 * **Text UI (`tui_*`, 65 functions)** — caller-provided memory pool, windows,
   borders, titles, scrolling, buttons, checkboxes, labels, lists, menus,
   progress bars, text fields, dialogs, focus navigation, and mouse events.
-* **Sound (`snd_*`)** — start, tick, stop, query, and play VDP sound lists.
+* **Sound (`snd_*`)** — play CPU-resident sound lists without the console
+  interrupt player; see [Sound API](Sound.md).
 * **Mouse (`mouse_*`)** — read buttons, move, show/hide, and select pointer
   style.
 * **Speech (`speech_*`)** — detect and control the speech synthesizer.

@@ -31,7 +31,7 @@ It does not start on a plain 32K system.
 * [Memory Map](MemoryMap.md) — CPU, VDP, and SAMS layout
 * [Graphics API](../internal-docs/graphics.md)
 * [Text UI API](../internal-docs/tui.md)
-* [Sound player](../internal-docs/soundplayer.md)
+* [Sound API](Sound.md)
 * [F18A GPU](../internal-docs/f18a-gpu.md)
 * [API calling convention](../internal-docs/api-calling.md)
 
