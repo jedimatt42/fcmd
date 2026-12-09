@@ -18,7 +18,7 @@ below.
 | `0x3000–0x3FFF` | C stack window (shell or active executable) |
 | `0x4000–0x5FFF` | DSR ROM space and SAMS mapper registers |
 | `0x6000–0x7FFF` | ForceCommand cartridge ROM bank window |
-| `0x8000–0x9FFF` | Cartridge/device space; speech synthesizer at `>9000` |
+| `0x8000–0x9FFF` | device space; speech synthesizer at `>9000` |
 | `0xA000–0xFFFF` | Executable code, data, and image memory |
 
 The lower 8 KB expansion (`0x2000–0x3FFF`) belongs to ForceCommand. It holds the
@@ -93,7 +93,7 @@ modes use `0x0000–0x3FFF`. V9938/V9958 bitmap modes use the larger VRAM
 address space and may place tables above `0x3FFF`.
 
 The table addresses below are what ForceCommand programs for each mode. Use
-`gfx_get_info` at runtime to read the live name, pattern, colour, and sprite
+`gfx_get_info` at runtime to read the live name, pattern, color, and sprite
 table addresses rather than assuming the values in this document.
 
 Unlisted VRAM is unused by ForceCommand for that mode. The PAB, filename
@@ -211,7 +211,7 @@ time.
 | --- | --- |
 | `0x0000–0x02FF` | Name table |
 | `0x0300–0x037F` | Sprite attribute table |
-| `0x0380–0x039F` | Colour table |
+| `0x0380–0x039F` | Color table |
 | `0x0800–0x0FFF` | Character pattern and sprite pattern table |
 | `0x2800–0x28FF` | Filename/parameter buffer |
 | `0x2900–0x34FF` | File data buffer (12 sectors) |
@@ -231,7 +231,7 @@ share `0x0800–0x0FFF`; use the tile and sprite APIs rather than pixel calls.
 | `0x1C00–0x1CFF` | Filename/parameter buffer |
 | `0x1D00` | PAB |
 | `0x1E00–0x1FFF` | File data buffer (2 sectors) |
-| `0x2000–0x37FF` | Colour table |
+| `0x2000–0x37FF` | Color table |
 | `0x3800–0x3FFF` | Sprite pattern table |
 
 The F18A/PICO9918 GPU workspace at `>3D00–>3F2F` overlaps the Graphics 2 sprite
@@ -251,7 +251,7 @@ sprites.
 | `0x3B00` | PAB |
 | `0x3D00–0x3F2F` | GPU workspace, when active |
 
-Multicolor has no colour table; colour comes from the four bytes of each
+Multicolor has no color table; color comes from the four bytes of each
 pattern definition.
 
 ## V9938/V9958 graphics modes
@@ -265,10 +265,10 @@ pattern definition.
 | `0x1C00–0x1CFF` | Filename/parameter buffer |
 | `0x1D00` | PAB |
 | `0x1E00–0x1FFF` | File data buffer (2 sectors) |
-| `0x2000–0x37FF` | Colour table |
+| `0x2000–0x37FF` | Color table |
 | `0x3D00–0x3F2F` | GPU workspace, when active |
 
-Graphics 3 uses the TMS9918A-compatible name/pattern/colour layout but is
+Graphics 3 uses the TMS9918A-compatible name/pattern/color layout but is
 displayed by a V9938 or V9958. It does not use sprites.
 
 ### Graphics 4 and Graphics 5 (two pages)
@@ -285,7 +285,7 @@ displayed by a V9938 or V9958. It does not use sprites.
 
 Both pages are 32 KB apart. ForceCommand currently requires the display page
 and draw page to be the same. These modes use the V9938/V9958 palette, not a
-VRAM colour table.
+VRAM color table.
 
 ### Graphics 6, Graphics 7, and YJK
 
