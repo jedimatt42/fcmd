@@ -500,7 +500,7 @@ Cart must be in the same directory on the sd card as Force Command
 
 ### Examples
 
-Assuming on your FinalGROM99 sd-card, next to FCMDG.bin you have TIXB_G and related ROM files.
+Assuming on your FinalGROM99 sd-card, next to FCMD3G.bin you have TIXB_G and related ROM files.
 
 ```
 [1100.DSK1.]

@@ -437,5 +437,9 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
   `fc.ld`.
 - Console-ROM users must deploy both `FCMD_0000.bin` and the patched
   `FCMDG1.bin`; `FC/BOOT` provides a way back from a cartridge.
+- Cartridge images and menu entries now carry a `3`: `FCMD3C.bin`/`FCMD3G.bin`
+  and `FCMD3.RPK`, with `AUTOCMD3` and `FORCE CMD3` in the cartridge menu. This
+  lets a ForceCommand 3 image coexist with a ForceCommand 2 image
+  (`FCMDC.bin`/`FCMDG.bin`) on the same FinalGROM99 SD card or multi-cart.
 - Update the TIPI `FC` directory preserving subdirectories; bundled utilities
   and fonts now live under `FC/BIN`.

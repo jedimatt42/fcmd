@@ -18,8 +18,8 @@
 menua:
 	data >0000
 	data start
-	byte >07
-	text 'AUTOCMD'
+	byte >08
+	text 'AUTOCMD3'
 
 bootvec:
 	data >0000

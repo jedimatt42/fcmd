@@ -27,8 +27,8 @@ make clean
 make
 ```
 
-This produces the cartridge image `build_0x6000/FCMDC.bin`, the console ROM
-image `build_0x0000/FCMD_0000.bin`, the GROM files, `FCMD.RPK`, the support
+This produces the cartridge image `build_0x6000/FCMD3C.bin`, the console ROM
+image `build_0x0000/FCMD_0000.bin`, the GROM files, `FCMD3.RPK`, the support
 tools, and the C SDK.
 
 For cartridge images, TIPI support files, emulators, and `deploy.sh`, see

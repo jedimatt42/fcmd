@@ -23,12 +23,12 @@ Build products:
 
 | Target | Output |
 | --- | --- |
-| Cartridge build | `build_0x6000/FCMDC.bin`, `build_0x6000/FCMDG.bin`, `build_0x6000/FCMD.RPK` |
+| Cartridge build | `build_0x6000/FCMD3C.bin`, `build_0x6000/FCMD3G.bin`, `build_0x6000/FCMD3.RPK` |
 | Console ROM build | `build_0x0000/FCMD_0000.bin`, `build_0x0000/FCMDG1.bin` |
 | Support tools | `FC/BIN/*` |
 | SDK | `fcsdk/fc_api.h`, `fcsdk/fc.ld`, and the support headers |
 
-`FCMDC.bin` is the 256 KB (32 × 8 KB bank) cartridge image. The console ROM
+`FCMD3C.bin` is the 256 KB (32 × 8 KB bank) cartridge image. The console ROM
 image is 512 KB and retains the original console ROM at the top of the image.
 
 ## Individual targets

@@ -43,7 +43,7 @@ fgmenu_seq:
        byte >99
 fg99_msg:
        ; file to load (8 chars, pad with \00)
-       text "FCMDG"
-       byte >00, >00, >00
+       text "FCMD3G"
+       byte >00, >00
        data >0000                         ; >0000 for GROM/mixed, >FFFF for ROM
        data >0000

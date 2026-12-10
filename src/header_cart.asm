@@ -17,8 +17,8 @@
 menua:
 	DATA	>0000		; next list entry
 	DATA	_cart		; asm entry
-	BYTE	9		; length of menu string
-	TEXT	"FORCE CMD"	; menu text
+	BYTE	10		; length of menu string
+	TEXT	"FORCE CMD3"	; menu text
 	EVEN
 
 _cart:

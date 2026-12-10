@@ -75,7 +75,7 @@ test-fcarc:
 
 forcecmd_$(VER).zip: build_0x6000 build_0x0000 subdirs support
 	rm -f $@
-	zip -j $@ README.md build_0x0000/FCMD_0000.bin build_0x0000/FCMDG1.bin build_0x6000/FCMD.RPK build_0x6000/FCMDC.bin build_0x6000/FCMDG.bin
+	zip -j $@ README.md build_0x0000/FCMD_0000.bin build_0x0000/FCMDG1.bin build_0x6000/FCMD3.RPK build_0x6000/FCMD3C.bin build_0x6000/FCMD3G.bin
 	zip -r $@ $(SUPPORT) fcsdk
 	rm -rf build_zip
 	mkdir -p build_zip/fcarc
@@ -117,16 +117,19 @@ HEADER_SRC = src/header_console.asm
 FINAL_BIN  = $(BUILD_DIR)/$(FNAME)_$(BASE_HEX_STR).bin
 else
 HEADER_SRC = src/header_cart.asm
-FINAL_BIN  = $(BUILD_DIR)/$(FNAME)C.bin
+# Cartridge image stem. The 3 keeps ForceCommand 3 images from colliding with
+# ForceCommand 2 (FCMDC/FCMDG) on the same SD card or multi-cart.
+CARTNAME   = FCMD3
+FINAL_BIN  = $(BUILD_DIR)/$(CARTNAME)C.bin
 endif
 
 # Default target when recursing: build the final binary, fcsdk.linkfile, and RPK
 .PHONY: _one_target_all
 _one_target_all: $(FINAL_BIN) $(BUILD_DIR)/fcsdk.linkfile
 
-# Cartridge-only: also build the RPK (which pulls in FCMDG.bin)
+# Cartridge-only: also build the RPK (which pulls in FCMD3G.bin)
 ifneq ($(CONSOLE_ROM),1)
-_one_target_all: $(BUILD_DIR)/$(FNAME).RPK
+_one_target_all: $(BUILD_DIR)/$(CARTNAME).RPK
 endif
 
 # Console ROM replacement: also build the patched GROM 1
@@ -219,7 +222,7 @@ endif
 
 # GROM boot binary — cartridge only
 ifneq ($(CONSOLE_ROM),1)
-$(BUILD_DIR)/$(FNAME)G.bin: src/gpl-boot.g99 $(BUILD_DIR)/$(FNAME).elf
+$(BUILD_DIR)/$(CARTNAME)G.bin: src/gpl-boot.g99 $(BUILD_DIR)/$(FNAME).elf
 	python3 $(XGA99) -D "CART=$(shell echo -n '>' ; grep _cart $(BUILD_DIR)/mapfile | sed 's/^\s*0x0*\([0-9a-f]*\) *_cart/\1/')" -o $@ $<
 endif
 
@@ -270,14 +273,14 @@ $(BUILD_DIR)/fcsdk.linkfile: $(BUILD_DIR)/$(FNAME).elf src/main.h
 
 # Cartridge-only: RPK packaging
 ifneq ($(CONSOLE_ROM),1)
-$(BUILD_DIR)/$(FNAME).RPK: $(FINAL_BIN) $(BUILD_DIR)/$(FNAME)G.bin layout.xml
+$(BUILD_DIR)/$(CARTNAME).RPK: $(FINAL_BIN) $(BUILD_DIR)/$(CARTNAME)G.bin layout.xml
 	cp layout.xml $(BUILD_DIR)/
-	cd $(BUILD_DIR) && zip $(FNAME).RPK $(FNAME)C.bin $(FNAME)G.bin layout.xml
+	cd $(BUILD_DIR) && zip $(CARTNAME).RPK $(CARTNAME)C.bin $(CARTNAME)G.bin layout.xml
 
-$(BUILD_DIR)/$(FNAME)_ALT.RPK: $(FINAL_BIN) layout_alt.xml
+$(BUILD_DIR)/$(CARTNAME)_ALT.RPK: $(FINAL_BIN) layout_alt.xml
 	cp $(FINAL_BIN) layout_alt.xml /tmp
 	mv /tmp/layout_alt.xml /tmp/layout.xml
-	cd /tmp && zip $@ layout.xml $(FNAME)C.bin
+	cd /tmp && zip $@ layout.xml $(CARTNAME)C.bin
 	mv /tmp/$@ $(BUILD_DIR)/
 endif
 

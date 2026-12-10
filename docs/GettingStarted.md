@@ -14,9 +14,9 @@ hardware.
 
 ## Starting ForceCommand
 
-On a FinalGROM99, choose `AUTOCMD` to load the GROM autostart routine and the
+On a FinalGROM99, choose `AUTOCMD3` to load the GROM autostart routine and the
 ROM. This skips the title screen and starts ForceCommand immediately. Choose
-`FORCE CMD` to load the ROM without the autostart GROM.
+`FORCE CMD3` to load the ROM without the autostart GROM.
 
 See [Installation](Installation.md) for cartridge images, the TIPI `FC` tree,
 console ROM builds, emulators, and `deploy.sh`.
