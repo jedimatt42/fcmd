@@ -10,6 +10,7 @@ FNAME=FCMD
 
 VER:=$(shell grep "\#define APP_VER" src/main.h | cut -d '"' -f2)
 FC_MAGIC:=$(shell grep "\#define FC_EXE_MAGIC" src/main.h | cut -d ' ' -f3)
+FCSDK_ZIP=fcsdk.zip
 
 SUPPORT=FC/BOOT FC/LOAD FC/FCMD FC/FCMDXB FC/BIN/DISKIMAGE FC/BIN/FCARC FC/BIN/FCUNARC FC/BIN/FCMENU FC/BIN/FTP FC/BIN/SAMPLE FC/BIN/SAY FC/BIN/TELNET FC/BIN/VIRGIL99 FC/BIN/FONT FC/BIN/MDOSANSI FC/BIN/MDOSFONT FC/BIN/MSXFONT FC/BIN/FCMDANSI FC/BIN/CHARSET
 
@@ -36,7 +37,7 @@ ifeq ($(ONE_TARGET),)
 
 .PHONY: all build_0x6000 build_0x0000 subdirs support clean apitest-dsk test-fcarc
 
-all: src/fcbanner.asm linkfile.m4 forcecmd_$(VER).zip
+all: src/fcbanner.asm linkfile.m4 forcecmd_$(VER).zip $(FCSDK_ZIP)
 
 build_0x6000: src/fcbanner.asm linkfile.m4
 	$(MAKE) ONE_TARGET=1 BASE_ADDR=0x6000
@@ -83,8 +84,15 @@ forcecmd_$(VER).zip: build_0x6000 build_0x0000 subdirs support
 	cd build_zip && zip -r ../$@ fcarc
 	rm -rf build_zip
 
+# Standalone SDK archive. The ROM build regenerates fc_api.h and fcsdk.linkfile;
+# copy the linker script into the SDK before packaging.
+$(FCSDK_ZIP): build_0x6000
+	cp build_0x6000/fcsdk.linkfile fcsdk/fc.ld
+	rm -f $@
+	zip -r $@ fcsdk
+
 clean:
-	rm -f forcecmd_*.zip
+	rm -f forcecmd_*.zip $(FCSDK_ZIP)
 	rm -f api.asm api.banks
 	rm -f src/fcbanner.asm
 	rm -f *.RPK

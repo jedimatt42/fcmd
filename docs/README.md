@@ -68,7 +68,8 @@ The latest binaries are posted in the first post of the Atariage thread:
 [ForceCommand on Atariage](https://atariage.com/forums/topic/290966-force-command-ver-20-kinda-like-commandcom-from-1985-no-tipi-required/)
 
 The release archive `forcecmd_3.0.zip` contains the cartridge and console ROM
-images, the RPK, support files under `FC/BIN`, and the C SDK.
+images, the RPK, support files under `FC/BIN`, and the C SDK. The build also
+produces `fcsdk.zip` for releasing the C SDK separately.
 
 ## Development system
 

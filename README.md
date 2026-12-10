@@ -29,7 +29,7 @@ make
 
 This produces the cartridge image `build_0x6000/FCMD3C.bin`, the console ROM
 image `build_0x0000/FCMD_0000.bin`, the GROM files, `FCMD3.RPK`, the support
-tools, and the C SDK.
+tools, the C SDK, and the standalone `fcsdk.zip` SDK release.
 
 For cartridge images, TIPI support files, emulators, and `deploy.sh`, see
 [Installation](docs/Installation.md).
