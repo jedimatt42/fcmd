@@ -1,0 +1,430 @@
+# Text UI (TUI) API
+
+The TUI library is a small widget toolkit for ForceCommand executables. It
+provides windows, drawing primitives, focus navigation, an event loop, modal
+dialogs, menus, and six widget types:
+
+* button
+* label
+* list
+* text field
+* checkbox
+* progress bar
+
+The TUI is designed for ForceCommand text modes: 40x24, V9938/V9958 80x24 and
+80x26, and F18A/PICO9918 80x24, 80x30, 80x48, and 80x60. It is not a bitmap
+graphics toolkit; use the [graphics API](APIGuide.md#api-areas) for graphics
+modes.
+
+Include `fc_api.h`; it contains the TUI declarations, structures, enums, and
+border flags:
+
+```c
+#include <fc_api.h>
+```
+
+## Memory pool
+
+The application owns the TUI memory pool. `tui_init` stores the pool and resets
+the TUI state; widgets and strings are allocated with a bump allocator from the
+remainder of the pool.
+
+```c
+static char pool[4096];
+
+if (tui_init(pool, sizeof(pool)) != 0) {
+    /* pool is too small for the TUI state */
+}
+```
+
+The pool must remain valid for the lifetime of the TUI session. Individual
+widgets are never freed. Closing or destroying a widget unlinks it and redraws
+what is underneath, but its pool space is reclaimed only by calling `tui_init`
+again. A 2 KB pool is enough for a window with several widgets and a list of
+about 20 items; 4 KB is generous.
+
+`tui_done()` releases the TUI context (and disables the mouse if the TUI still
+owns it). It does not free the caller's pool.
+
+## Screen information
+
+```c
+int tui_screen_width(void);    /* normally 40 or 80 */
+int tui_screen_height(void);   /* 24, 26, 30, 48, or 60 */
+int tui_has_color(void);       /* 1 for per-character attribute modes */
+```
+
+`tui_has_color()` returns 1 in the F18A/PICO9918 attribute text modes
+(80x24/30/48/60). It returns 0 in 40x24 and standard V9938/V9958 80x24/26 text,
+where colors are global.
+
+`tui_set_color(fg, bg)` sets the color used by subsequent TUI output. It has a
+visible per-character effect only on attribute modes. On other text modes the
+value is stored, but the display keeps its global text colors.
+
+## Drawing primitives
+
+Drawing primitives use absolute screen coordinates, with `(0,0)` at the
+top-left.
+
+```c
+void tui_gotoxy(int x, int y);
+void tui_putc(int c);
+void tui_puts(const char* s);
+void tui_set_color(int fg, int bg);
+void tui_hline(int x, int y, int w);
+void tui_vline(int x, int y, int h);
+void tui_box(int x, int y, int w, int h);
+void tui_box_title(int x, int y, int w, int h, const char* title);
+void tui_fill(int x, int y, int w, int h, int ch);
+```
+
+`tui_box` and `tui_box_title` draw a single-line border. `tui_box_title`
+centers the title on the top border.
+
+## Windows
+
+```c
+tui_win_t* tui_win_open(int x, int y, int w, int h);
+void       tui_win_close(tui_win_t* win);
+void       tui_win_set_title(tui_win_t* win, const char* title);
+void       tui_win_set_border(tui_win_t* win, int flags);
+void       tui_win_move(tui_win_t* win, int x, int y);
+void       tui_win_resize(tui_win_t* win, int w, int h);
+void       tui_win_set_colors(tui_win_t* win, int fg, int bg);
+void       tui_win_gotoxy(tui_win_t* win, int x, int y);
+void       tui_win_putc(tui_win_t* win, int c);
+void       tui_win_puts(tui_win_t* win, const char* s);
+void       tui_win_printf(tui_win_t* win, const char* fmt, int count,
+                          const int* args);
+void       tui_win_scroll(tui_win_t* win, int lines);
+```
+
+`tui_win_open` returns `NULL` if the pool cannot hold the window. Windows are
+bordered by default. Border flags are:
+
+| Flag | Value | Meaning |
+| --- | ---: | --- |
+| `TUI_BF_TOP` | `0x01` | Top border and title area |
+| `TUI_BF_BOTTOM` | `0x02` | Bottom border |
+| `TUI_BF_SIDES` | `0x04` | Left and right borders |
+| `TUI_BF_ALL` | `0x07` | All borders (default) |
+
+The window's content origin and size are derived from the enabled borders.
+Widget coordinates are relative to that content origin, not the screen.
+
+`tui_win_set_border` changes the flags and redraws the border. `tui_win_set_colors`
+changes the colors used when the window is redrawn; it does not repaint by
+itself. `tui_win_gotoxy`, `tui_win_putc`, and `tui_win_puts` operate inside the
+window's content area and wrap at its right and bottom edges.
+
+`tui_win_scroll(win, n)` scrolls up for positive `n` and down for negative `n`.
+`tui_win_printf` is fixed-arity because variadic arguments cannot cross the
+banked API call. Pass the number of arguments and an `int` array; `%s` arguments
+are cast to `int`.
+
+```c
+int args[2];
+args[0] = (int)name;   /* %s */
+args[1] = count;       /* %d */
+tui_win_printf(win, "%s: %d", 2, args);
+```
+
+Supported conversions are `%s`, `%d`, `%u`, and `%%`.
+
+`tui_win_close` removes the window and redraws the windows underneath. Closing a
+window discards its child widgets; their pool space is not individually freed.
+
+## Widgets
+
+Common widget operations:
+
+```c
+void tui_widget_destroy(tui_widget_t* w);
+void tui_widget_show(tui_widget_t* w);
+void tui_widget_hide(tui_widget_t* w);
+void tui_widget_focus(tui_widget_t* w);
+void tui_widget_enable(tui_widget_t* w);
+void tui_widget_disable(tui_widget_t* w);
+void tui_set_focus(tui_widget_t* w);
+tui_widget_t* tui_get_focus(void);
+```
+
+Hiding a widget redraws the space it occupied. Destroying a widget unlinks it
+and clears focus if it was focused. Disabling a widget also clears focus.
+Hiding does not clear focus, but hidden widgets are skipped by focus navigation.
+
+### Button
+
+```c
+tui_widget_t* tui_button_create(tui_win_t* win, int x, int y, int w,
+                                const char* label);
+void          tui_button_set_label(tui_widget_t* btn, const char* label);
+```
+
+A focused button appears as `< Label >`, an unfocused button as `[ Label ]`, and
+a disabled button as `( Label )`. ENTER or SPACE activates the focused button
+and produces `TUI_EV_WIDGET_ACTIVATED`.
+
+### Label
+
+```c
+tui_widget_t* tui_label_create(tui_win_t* win, int x, int y, const char* text);
+void          tui_label_set_text(tui_widget_t* lbl, const char* text);
+```
+
+Labels display static text. They do not take focus and do not handle keys.
+
+### List
+
+```c
+tui_widget_t* tui_list_create(tui_win_t* win, int x, int y, int w, int h);
+int           tui_list_add(tui_widget_t* list, const char* item);
+int           tui_list_insert(tui_widget_t* list, int idx, const char* item);
+void          tui_list_remove(tui_widget_t* list, int idx);
+void          tui_list_clear(tui_widget_t* list);
+int           tui_list_count(tui_widget_t* list);
+int           tui_list_get_selected(tui_widget_t* list);
+void          tui_list_set_selected(tui_widget_t* list, int idx);
+```
+
+Item text is limited to 39 characters. A scrollbar appears when the list is
+longer than the visible height. UP/DOWN move the selection, BEGIN/END jump to
+the first/last item, and ENTER or SPACE activates the selected item.
+
+`tui_list_add` and `tui_list_insert` return the item index, or `-1` on failure.
+`tui_list_get_selected` returns `-1` when nothing is selected.
+
+### Text field
+
+```c
+tui_widget_t* tui_textfield_create(tui_win_t* win, int x, int y, int w);
+void          tui_textfield_set(tui_widget_t* tf, const char* text);
+const char*   tui_textfield_get(tui_widget_t* tf);
+void          tui_textfield_set_cursor(tui_widget_t* tf, int pos);
+```
+
+A single-line field holding at most 80 characters. The content scrolls
+horizontally to keep the cursor visible. LEFT/RIGHT move the cursor, BEGIN/END
+jump to the start/end, DELETE removes the character at the cursor, ERASE clears
+the field, and BACK removes the character before the cursor.
+
+### Checkbox
+
+```c
+tui_widget_t* tui_checkbox_create(tui_win_t* win, int x, int y,
+                                  const char* label);
+void          tui_checkbox_set(tui_widget_t* cb, int state);
+int           tui_checkbox_get(tui_widget_t* cb);
+```
+
+Rendering is `<*> label` when focused, `[*] label` when not focused, and
+`( ) label` when disabled (or `( * ) label` when checked). ENTER or SPACE
+toggles the state. `tui_checkbox_set` treats any nonzero value as checked;
+`tui_checkbox_get` returns 0 or 1.
+
+### Progress bar
+
+```c
+tui_widget_t* tui_progressbar_create(tui_win_t* win, int x, int y, int w);
+void          tui_progressbar_set(tui_widget_t* pb, int value);
+```
+
+The value is clamped to 0–100 and drawn with filled and empty blocks.
+
+## Events and focus
+
+```c
+struct tui_event {
+    enum tui_event_type type;
+    struct tui_widget* widget;
+    int key;
+    int mx;
+    int my;
+    int buttons;
+};
+
+int  tui_get_event(struct tui_event* ev);
+int  tui_dispatch_event(struct tui_event* ev);
+int  tui_mouse_enable(void);
+void tui_mouse_disable(void);
+```
+
+Event types are `TUI_EV_NONE`, `TUI_EV_KEY`, `TUI_EV_MOUSE_CLICK`,
+`TUI_EV_MOUSE_MOVE`, and `TUI_EV_WIDGET_ACTIVATED`.
+
+`tui_get_event` is non-blocking. It polls the keyboard and returns 0 when no
+event is available. It performs the built-in focus and widget key handling:
+
+* REDO moves focus to the next visible, enabled widget.
+* BREAK closes the oldest window in the stack when it has no children or no
+  widget has focus.
+* A focused button, checkbox, or list consumes ENTER/SPACE.
+* A focused text field consumes its editing keys.
+
+When the focused widget is activated, `ev.type` becomes
+`TUI_EV_WIDGET_ACTIVATED` and `ev.widget` identifies it. Other key events keep
+`TUI_EV_KEY` and put the key code in `ev.key`.
+
+`tui_dispatch_event` is a compatibility helper; the current implementation
+returns whether the event is non-empty. Programs normally switch on `ev.type`
+after `tui_get_event`.
+
+`tui_set_focus` and `tui_widget_focus` move focus directly. REDO advances
+through the visible, enabled widgets in the window stack and wraps within a
+window. `tui_get_focus` returns the current widget or 0.
+
+## Keyboard codes
+
+| Key | Code | TUI action |
+| --- | ---: | --- |
+| REDO | 6 | Next focusable widget |
+| BREAK | 2 | Close the oldest empty window |
+| UP | 11 | List selection up |
+| DOWN | 10 | List selection down |
+| LEFT | 8 | Text cursor left |
+| RIGHT | 9 | Text cursor right |
+| ENTER | 13 | Activate button/checkbox; select list item |
+| SPACE | 32 | Toggle checkbox; select list item |
+| DELETE | 3 | Delete character at the cursor |
+| ERASE | 7 | Clear the text field |
+| BACK | 15 | Backspace |
+| BEGIN | 147 | First list item / start of text field |
+| END | 132 | Last list item / end of text field |
+| AID | 1 | Application-defined help |
+
+## Mouse
+
+The TUI uses the ForceCommand mouse API. Mouse support is optional and must be
+enabled:
+
+```c
+if (tui_mouse_enable()) {
+    /* pointer is visible and clicks are reported by tui_get_event */
+}
+...
+tui_mouse_disable();
+```
+
+Enable/disable calls nest, so a dialog can enable the mouse without hiding a
+pointer that the application already turned on. Mouse support is available on
+F18A/PICO9918 text modes and is not available in graphics modes or on other
+VDPs.
+
+When enabled, pointer movement to a new character cell produces
+`TUI_EV_MOUSE_MOVE`. A left-button click does one of the following:
+
+* Activates a button, checkbox, or list item and reports
+  `TUI_EV_WIDGET_ACTIVATED`.
+* Focuses a text field and places the cursor at the clicked column, reported as
+  `TUI_EV_MOUSE_CLICK`.
+* Reports `TUI_EV_MOUSE_CLICK` for a window border, empty area, or a
+  non-activating button.
+
+Other mouse buttons produce `TUI_EV_MOUSE_CLICK` only. Activation is
+edge-triggered, so holding a button does not repeat it.
+
+The dialog helpers enable the mouse for their own modal loops and restore the
+previous state when they return. Applications that run their own event loop
+must call `tui_mouse_enable` and `tui_mouse_disable` themselves.
+
+## Dialogs
+
+```c
+int tui_message_box(const char* title, const char* msg);     /* always 0 */
+int tui_confirm_box(const char* title, const char* msg);     /* 1 = Yes, 0 = No */
+int tui_input_box(const char* title, const char* prompt,
+                  char* buf, int len);                       /* 1 = OK, 0 = cancel */
+```
+
+Each dialog creates a centered window, runs its own modal event loop, cleans up,
+and returns the result. BREAK cancels. `tui_input_box` copies the entered text
+into `buf`, limited to `len` bytes, and returns 1 when accepted.
+
+Dialogs still allocate from the same TUI pool, so leave enough room for the
+window and its widgets.
+
+## Menus
+
+```c
+tui_win_t* tui_menu_create(int x, int y, const char** items, int count);
+void       tui_menu_destroy(tui_win_t* menu);
+int        tui_menu_get_selected(tui_win_t* menu);
+```
+
+`tui_menu_create` returns `NULL` when `items` is null, `count <= 0`, or the pool
+is exhausted. It creates a popup window containing a list and focuses the list.
+The caller runs the event loop and reads the highlighted index with
+`tui_menu_get_selected`, which returns `-1` when no item is selected.
+
+Destroy the menu with `tui_menu_destroy` when finished.
+
+## Example
+
+```c
+#include <fc_api.h>
+
+static char pool[4096];
+
+int main(char* args) {
+    (void)args;
+
+    if (tui_init(pool, sizeof(pool)) != 0) return 1;
+
+    int sw = tui_screen_width();
+    tui_win_t* win = tui_win_open(1, 1, sw - 2, 12);
+    if (!win) {
+        tui_done();
+        return 1;
+    }
+    tui_win_set_title(win, " Example ");
+
+    tui_widget_t* list = tui_list_create(win, 1, 1, 24, 6);
+    tui_list_add(list, "Apples");
+    tui_list_add(list, "Bananas");
+    tui_list_add(list, "Cherries");
+    tui_list_set_selected(list, 0);
+
+    tui_widget_t* ok = tui_button_create(win, 1, 8, 8, "OK");
+    tui_widget_focus(list);
+
+    struct tui_event ev;
+    int running = 1;
+    while (running) {
+        if (!tui_get_event(&ev)) continue;
+
+        if (ev.type == TUI_EV_WIDGET_ACTIVATED && ev.widget == ok) {
+            running = 0;
+        } else if (ev.type == TUI_EV_KEY && ev.key == 2) {
+            running = 0;
+        }
+    }
+
+    tui_win_close(win);
+    tui_done();
+    return 0;
+}
+```
+
+See `example/gcc/tuidemo`, `tuiwin`, `tuiwidgets`, `tuievents`, `tuidraw`, and
+`tuidialogs` for complete programs.
+
+## Glyphs used
+
+TUI draws these codepage-437 glyphs. If you replace the character set, keep
+these code points defined:
+
+| Hex | Glyph | Use |
+| --- | --- | --- |
+| `0x10` | ► | List selection cursor |
+| `0xB0` | ░ | Scrollbar track |
+| `0xB3` | │ | Vertical border |
+| `0xC0` | └ | Bottom-left corner |
+| `0xC4` | ─ | Horizontal border |
+| `0xDA` | ┌ | Top-left corner |
+| `0xBF` | ┐ | Top-right corner |
+| `0xD9` | ┘ | Bottom-right corner |
+| `0xDB` | █ | Progress fill / scrollbar thumb |
+| `0x2D` | - | Progress empty |
+
+Buttons and checkboxes use `[ ]`, `< >`, `( )`, and `*`.

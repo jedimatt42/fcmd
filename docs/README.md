@@ -30,7 +30,7 @@ It does not start on a plain 32K system.
 * [API Reference](API.md) — generated reference for all 209 API functions
 * [Memory Map](MemoryMap.md) — CPU, VDP, and SAMS layout
 * [Graphics API](../internal-docs/graphics.md)
-* [Text UI API](../internal-docs/tui.md)
+* [Text UI API](TUI.md)
 * [Sound API](Sound.md)
 * [F18A GPU](../internal-docs/f18a-gpu.md)
 * [API calling convention](../internal-docs/api-calling.md)

@@ -22,7 +22,7 @@ other conveniences.
 * [API Reference](API.md) — signatures and API indices for every function
 * [API calling convention](../internal-docs/api-calling.md) — detailed ABI notes
 * [Graphics API](../internal-docs/graphics.md)
-* [Text UI API](../internal-docs/tui.md)
+* [Text UI API](TUI.md)
 * [Sound API](Sound.md)
 
 The API is **not source or binary compatible with ForceCommand 2.x**. Rebuild
@@ -127,7 +127,8 @@ preserve.
   strings, tiles, sprites, palettes, page selection, and block copy.
 * **Text UI (`tui_*`, 65 functions)** — caller-provided memory pool, windows,
   borders, titles, scrolling, buttons, checkboxes, labels, lists, menus,
-  progress bars, text fields, dialogs, focus navigation, and mouse events.
+  progress bars, text fields, dialogs, focus navigation, and mouse events; see
+  [Text UI API](TUI.md).
 * **Sound (`snd_*`)** — play CPU-resident sound lists without the console
   interrupt player; see [Sound API](Sound.md).
 * **Mouse (`mouse_*`)** — read buttons, move, show/hide, and select pointer
