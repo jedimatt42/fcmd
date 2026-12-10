@@ -31,7 +31,8 @@ to `>FC03`, and most 2.x `fc_` names were normalized to subsystem prefixes.
 
 ## SDK headers
 
-The generated SDK is in [`fcsdk/`](../fcsdk/README.md):
+The generated SDK is in [`fcsdk/`](../fcsdk/README.md). See the
+[C SDK guide](fcsdk.md) for setting up a GCC 1.33 project. The SDK contains:
 
 * `fc_api.h` — all API function declarations, structures, and constants
 * `fc.ld` — linker script with runtime symbols and `fc_magic`

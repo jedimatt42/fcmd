@@ -44,6 +44,7 @@ Full documentation lives in [`docs/`](docs/README.md):
 * [Shell Features](docs/Shell.md)
 * [Variables](docs/Variables.md)
 * [Executables and API](docs/Executables.md)
+* [C SDK](docs/fcsdk.md)
 * [Installation](docs/Installation.md)
 * [Building](docs/Building.md)
 * [Change Log](docs/ChangeLog.md)

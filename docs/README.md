@@ -26,6 +26,7 @@ It does not start on a plain 32K system.
 ### Developer guide
 
 * [Executables](Executables.md) — executable format, loading, memory use
+* [C SDK](fcsdk.md) — setting up a GCC 1.33 project with the ForceCommand SDK
 * [API Guide](APIGuide.md) — calling conventions and API overview
 * [API Reference](API.md) — generated reference for all 209 API functions
 * [Memory Map](MemoryMap.md) — CPU, VDP, and SAMS layout

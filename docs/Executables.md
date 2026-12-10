@@ -10,7 +10,8 @@ expansion. ForceCommand 3.0 requires SAMS and every executable gets its own SAMS
 pages, including a private 4 KB C stack.
 
 See the [examples](https://github.com/jedimatt42/fcmd/tree/main/example/gcc) for
-complete GCC projects.
+complete GCC projects, and the [C SDK guide](fcsdk.md) for setting up a new
+project with gcc 1.33.
 
 ## Executable header
 

@@ -4,7 +4,7 @@
 
 * xdt99 suite — [xdt99 repository](https://github.com/endlos99/xdt99)
 * Python 3.8 or newer
-* tms9900-gcc 1.31 — [tms9900-gcc repository](https://github.com/mburkley/tms9900-gcc)
+* tms9900-gcc 1.33 — [tms9900-gcc repository](https://github.com/mburkley/tms9900-gcc)
 
 The build also uses `make`, `zip`, and the `tms9900-*` binutils installed with
 the cross compiler.
