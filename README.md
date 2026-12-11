@@ -17,22 +17,9 @@ Highlights:
 * EA5 loading and FinalGROM99 cartridge switching
 * FCARC archives and a C SDK with 209 API functions
 
-## Quick start
+## Downloads
 
-Prerequisites: xdt99, Python 3.8+, and
-[tms9900-gcc 1.33](https://github.com/mburkley/tms9900-gcc).
-
-```bash
-make clean
-make
-```
-
-This produces the cartridge image `build_0x6000/FCMD3C.bin`, the console ROM
-image `build_0x0000/FCMD_0000.bin`, the GROM files, `FCMD3.RPK`, the support
-tools, the C SDK, and the standalone `fcsdk.zip` SDK release.
-
-For cartridge images, TIPI support files, emulators, and `deploy.sh`, see
-[Installation](docs/Installation.md).
+The latest binaries are available as (releases)[https://github.com/jedimatt42/fcmd/releases]
 
 ## Documentation
 
@@ -52,11 +39,22 @@ Full documentation lives in [`docs/`](docs/README.md):
 The built-in `help` command lists commands and topics; `help <topic>` shows
 details for one topic.
 
-## Downloads
+## Building
 
-The latest binaries are posted in the first post of the Atariage thread:
+Prerequisites: xdt99, Python 3.8+, and
+[tms9900-gcc 1.33](https://github.com/mburkley/tms9900-gcc).
 
-[ForceCommand on Atariage](https://atariage.com/forums/topic/290966-force-command-ver-20-kinda-like-commandcom-from-1985-no-tipi-required/)
+```bash
+make clean
+make
+```
+
+This produces the cartridge image `build_0x6000/FCMD3C.bin`, the console ROM
+image `build_0x0000/FCMD_0000.bin`, the GROM files, `FCMD3.RPK`, the support
+tools, the C SDK, and the standalone `fcsdk.zip` SDK release.
+
+For cartridge images, TIPI support files, emulators, and `deploy.sh`, see
+[Installation](docs/Installation.md).
 
 ## License
 
