@@ -99,16 +99,18 @@ static int detect_9938_id() {
 }
 
 /*
- * The PICO9918 adds the 48/60-row modes to the F18A personality. Its status
- * register 12 exposes the configuration value selected by R58; the default
- * selection is the Pico model, which is non-zero. The F18A returns zero for
- * this register. The caller must have unlocked the F18A already.
+ * The PICO9918 adds the 48/60-row modes to the F18A personality. Status
+ * register 1 identifies it: bits 7-5 are the F18A identifier and bit 3 is the
+ * emulation marker, giving 0xE8. A genuine F18A reports 0xE0. Status register
+ * 12 is only a mirror of the configuration option selected by R58 and reads
+ * zero until R58 is written, so it cannot identify the device. The caller must
+ * have unlocked the F18A already.
  */
 int isPico9918() {
-  VDP_SET_REGISTER(0x0f, 12);
+  VDP_SET_REGISTER(0x0f, 1);
   unsigned char id = VDPST;
   VDP_SET_REGISTER(0x0f, 0);
-  return id != 0;
+  return (id & 0xE8) == 0xE8;
 }
 
 int detect_vdp() {
