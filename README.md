@@ -19,7 +19,7 @@ Highlights:
 
 ## Downloads
 
-The latest binaries are available as (releases)[https://github.com/jedimatt42/fcmd/releases]
+The latest binaries are available as [releases](https://github.com/jedimatt42/fcmd/releases)
 
 ## Documentation
 
