@@ -90,6 +90,8 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
   - `FCMDG1.bin` is a patched GROM 1 that autoboots ForceCommand.
   - `FC/BOOT` is an EA5 utility that clears the console-ROM bank and returns to
     ForceCommand after running a cartridge.
+- **Removed the ANSI-art startup banner.** The text title screen and startup
+  beeps remain, and `AUTOCMD` still suppresses them.
 - **Improved VDP detection and initialization**.
   - Detection first determines the apparent VDP type without unlocking an
     F18A or running the VRAM bank test.
@@ -233,7 +235,6 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
   - `scripts/gen-linkfile-m4.py` for bank layout.
   - `scripts/makeapi.py` for the API table and SDK header.
   - `scripts/patch_grom1.py` for console-ROM autoboot.
-  - `scripts/ans2asm.py` for the boot banner.
   - `scripts/api_coverage.py` for API coverage.
 - The release build now compiles the ROM, support tools, SDK, and all example
   and test programs, and packages everything into `forcecmd_3.0.zip`.

@@ -38,7 +38,6 @@ ASM_BANKS = {
 
 GENERATED_OBJS = {
     'api.o': 0,
-    'fcbanner.o': 3,
 }
 
 

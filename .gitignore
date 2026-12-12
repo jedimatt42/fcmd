@@ -4,7 +4,6 @@ linkfile.m4
 api.asm
 api.h
 api.banks
-src/fcbanner.asm
 fcsdk.linkfile
 FC/BIN
 build.sh

@@ -97,7 +97,7 @@ Press FCTN-4 (Ctrl-C/Break) or Alt-4 to break out of a running script.
 ## AUTOCMD - running a script on startup
 
 If the first device on the system has a file named `AUTOCMD`, ForceCommand runs
-it immediately instead of displaying the banner and playing the startup beeps.
+it immediately instead of displaying the title screen and playing the startup beeps.
 
 The `drives` command lists devices in their search order. The first device in
 that list is where `AUTOCMD` must reside.

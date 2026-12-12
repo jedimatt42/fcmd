@@ -21,8 +21,8 @@ ROM. This skips the title screen and starts ForceCommand immediately. Choose
 See [Installation](Installation.md) for cartridge images, the TIPI `FC` tree,
 console ROM builds, emulators, and `deploy.sh`.
 
-On startup ForceCommand detects the display, shows a banner, sets the current
-working directory to the first drive found, and prompts:
+On startup ForceCommand detects the display, sets the current working directory
+to the first drive found, and prompts:
 
 ```text
 [1100.DSK1.]
@@ -30,7 +30,7 @@ $
 ```
 
 If a file named `AUTOCMD` exists on the first drive, ForceCommand runs it
-instead of showing the banner and playing the startup beeps. The `drives`
+instead of showing the title screen and playing the startup beeps. The `drives`
 command lists devices in search order; the first device is where `AUTOCMD` is
 looked for.
 
@@ -79,7 +79,8 @@ F18A personality on a V9938/F18A hybrid card and starts 80×24 mode. Use
 
 F18A probing is never automatic. On a CaDD hybrid, `f18a` permanently switches
 the card to F18A mode; a power cycle is required to return to V9938 mode.
-`f18a lock` leaves the F18A locked and switches to 40×24.
+`f18a lock` leaves the F18A locked, re-detects the base VDP, and initializes
+the corresponding text mode: 80×26 on a V9938/V9958 base, otherwise 40×24.
 
 In 80-column modes, `echo` and `type` understand ANSI escape sequences for
 cursor movement, clearing, and color. `color` sets the foreground and

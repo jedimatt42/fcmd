@@ -15,7 +15,6 @@
 #include "strutil.h"
 #include "dsrutil.h"
 #include "oem.h"
-#include "banner.h"
 #include "labellist.h"
 #include "dictionary.h"
 #include "heap.h"
@@ -127,9 +126,6 @@ void cartmain()
   int ranauto = runScript(autodsr, autocmd);
 
   if (!ranauto) {
-    if (displayWidth == 80) {
-      bk_banner();
-    }
     titleScreen();
     bk_playtipi();
   }

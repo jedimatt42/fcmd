@@ -517,8 +517,10 @@ With no option, switch to the F18A personality and initialize 80×24 text mode
 with per-character color attributes. Use [`height`](#set-screen-height) `30`
 for 80×30, or `48`/`60` on a PICO9918.
 
-`lock` - lock the F18A, initialize all standard 9918 registers, and switch to
-40×24 text mode.
+`lock` - lock the F18A and re-detect the base VDP. If the card returns to a
+V9938/V9958 base, ForceCommand reinitializes the V9938 registers and palette
+and switches to 80×26 text mode. Otherwise it initializes the standard 9918
+registers and switches to 40×24 text mode.
 
 ForceCommand does not probe for an F18A when a V9938 or V9958 is detected, so
 this command can be used from an `AUTOCMD` script to select F18A mode. On a

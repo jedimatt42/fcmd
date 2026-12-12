@@ -37,18 +37,15 @@ ifeq ($(ONE_TARGET),)
 
 .PHONY: all build_0x6000 build_0x0000 subdirs support clean apitest-dsk test-fcarc
 
-all: src/fcbanner.asm linkfile.m4 forcecmd_$(VER).zip $(FCSDK_ZIP)
+all: linkfile.m4 forcecmd_$(VER).zip $(FCSDK_ZIP)
 
-build_0x6000: src/fcbanner.asm linkfile.m4
+build_0x6000: linkfile.m4
 	$(MAKE) ONE_TARGET=1 BASE_ADDR=0x6000
 
-build_0x0000: src/fcbanner.asm linkfile.m4
+build_0x0000: linkfile.m4
 	$(MAKE) ONE_TARGET=1 BASE_ADDR=0x0000
 
-src/fcbanner.asm: fcbanner.ans scripts/ans2asm.py
-	python3 ./scripts/ans2asm.py
-
-linkfile.m4: scripts/gen-linkfile-m4.py linkfile.m4.in src/fcbanner.asm $(wildcard src/*.c) $(wildcard src/*.asm) $(wildcard src/libti99/*.c)
+linkfile.m4: scripts/gen-linkfile-m4.py linkfile.m4.in $(wildcard src/*.c) $(wildcard src/*.asm) $(wildcard src/libti99/*.c)
 	python3 ./scripts/gen-linkfile-m4.py $@
 
 subdirs: build_0x6000
@@ -94,7 +91,6 @@ $(FCSDK_ZIP): build_0x6000
 clean:
 	rm -f forcecmd_*.zip $(FCSDK_ZIP)
 	rm -f api.asm api.banks
-	rm -f src/fcbanner.asm
 	rm -f *.RPK
 	rm -f APITEST.DSK
 	rm -f linkfile.m4 linkfile fcsdk.linkfile
@@ -159,7 +155,7 @@ LIBTI99_SRCS=$(sort $(wildcard src/libti99/*.c))
 
 LIBTI99_OBJS:=$(notdir $(LIBTI99_SRCS:.c=.o))
 OBJECT_LIST:=$(notdir $(SRCS:.c=.o)) $(LIBTI99_OBJS)
-OBJECT_LIST:=$(filter-out api.o fcbanner.o header_cart.o header_console.o trampoline.o trampoline_alt.o,$(OBJECT_LIST:.asm=.o)) api.o fcbanner.o
+OBJECT_LIST:=$(filter-out api.o header_cart.o header_console.o trampoline.o trampoline_alt.o,$(OBJECT_LIST:.asm=.o)) api.o
 OBJECT_LIST+=header.o trampoline.o
 
 LINK_OBJECTS:=$(addprefix $(OBJ_DIR)/,$(OBJECT_LIST))

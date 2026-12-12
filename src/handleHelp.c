@@ -73,7 +73,7 @@ int handleHelp() {
     wraptext("==AUTOCMD==\n\n"
     "Special file: AUTOCMD - First drive will be scanned for existance of script AUTOCMD. If present it will run.\n\n"
     "Changes when AUTOCMD is found:\n"
-    "- startup banner is suppressed.\n"
+    "- title screen is suppressed.\n"
     "- initial tipibeeps sound is suppressed.\n\n"
     "Use 'f18a' in the script to select F18A mode on a V9938/F18A hybrid.\n");
   } else if (matchcmd(tok, "cd")) {
