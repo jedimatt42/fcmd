@@ -6,7 +6,6 @@
 #include "terminal.h"
 #include "globals.h"
 #include "detect_vdp.h"
-#include "loadFont.h"
 #include <vdp.h>
 #include <conio.h>
 
@@ -105,10 +104,9 @@ void setupScreenEx(int width, int height) {
 
   bk_clrscr();
   gotoxy(0,nTitleLine);
-  if (bk_load_font()) {
-    // if font file fails to load, then use ROM font
-    bk_defineChars();
-  }
+  // Screen setup always uses the builtin ROM font. Users who want a different
+  // font run the FONT utility, which loads it explicitly after setup.
+  bk_defineChars();
 }
 
 void setupScreen(int width) {

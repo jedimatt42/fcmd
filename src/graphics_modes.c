@@ -7,19 +7,16 @@
 #include "globals.h"
 #include "terminal.h"
 #include "vdp_internal.h"
-#include "loadFont.h"
 #include "oem.h"
 
 /*
  * Graphics modes overwrite the VDP pattern/name tables that held the text
- * character set, so the font must be reloaded when returning to a text mode.
- * Mirrors ForceCommand's setupScreen(): try the configured font file, else fall
- * back to the ROM character definitions.
+ * character set, so the builtin ROM font must be restored when returning to a
+ * text mode. Custom fonts are an explicit user action through the FONT
+ * utility; screen setup must never perform disk I/O.
  */
 static void reload_charset(void) {
-    if (bk_load_font()) {
-        bk_defineChars();
-    }
+    bk_defineChars();
 }
 
 /*
