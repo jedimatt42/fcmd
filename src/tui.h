@@ -104,6 +104,7 @@ void tui_widget_focus(tui_widget_t* w);
 void tui_widget_enable(tui_widget_t* w);
 void tui_widget_disable(tui_widget_t* w);
 void tui_set_focus(tui_widget_t* w);
+void tui_set_tab_focus(int enable);
 tui_widget_t* tui_get_focus(void);
 int tui_mouse_enable(void);
 void tui_mouse_disable(void);
@@ -184,6 +185,7 @@ DECLARE_BANKED_VOID(tui_widget_focus, BANK(11), bk_tui_widget_focus, (tui_widget
 DECLARE_BANKED_VOID(tui_widget_enable, BANK(11), bk_tui_widget_enable, (tui_widget_t* w), (w))
 DECLARE_BANKED_VOID(tui_widget_disable, BANK(11), bk_tui_widget_disable, (tui_widget_t* w), (w))
 DECLARE_BANKED_VOID(tui_set_focus, BANK(11), bk_tui_set_focus, (tui_widget_t* w), (w))
+DECLARE_BANKED_VOID(tui_set_tab_focus, BANK(3), bk_tui_set_tab_focus, (int enable), (enable))
 DECLARE_BANKED(tui_get_focus, BANK(11), tui_widget_t*, bk_tui_get_focus, (), ())
 DECLARE_BANKED(tui_mouse_enable, BANK(11), int, bk_tui_mouse_enable, (), ())
 DECLARE_BANKED_VOID(tui_mouse_disable, BANK(11), bk_tui_mouse_disable, (), ())

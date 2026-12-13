@@ -35,13 +35,31 @@ void tui_widget_hide(tui_widget_t* w) {
     }
 }
 
+/* A widget in a window below another window must not repaint over it. */
+static int tui_widget_hidden(tui_widget_t* w) {
+    tui_win_t* win;
+    int x, y;
+    if (!w || !w->parent) return 1;
+    x = w->parent->cx + w->x;
+    y = w->parent->cy + w->y;
+    win = tui_ctx->windows;
+    while (win && win != w->parent) {
+        if (x >= win->x && x < win->x + win->w &&
+            y >= win->y && y < win->y + win->h) {
+            return 1;
+        }
+        win = win->next;
+    }
+    return 0;
+}
+
 void tui_widget_focus(tui_widget_t* w) {
     if (!w) return;
     if (!(w->flags & TUI_WF_ENABLED)) return;
     if (tui_ctx->focus && tui_ctx->focus != w) {
         tui_widget_t* old = tui_ctx->focus;
         old->flags &= ~TUI_WF_FOCUSED;
-        if (old->parent == w->parent) {
+        if (!tui_widget_hidden(old)) {
             tui_render_widget(old);
         }
     }

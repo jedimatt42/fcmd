@@ -143,7 +143,7 @@ int tui_get_event(struct tui_event* ev) {
         ev->key = k;
         ev->type = TUI_EV_KEY;
 
-        if (k == 6) {
+        if (k == 6 && tui_ctx->tab_focus) {
             tui_focus_next();
             return 1;
         }

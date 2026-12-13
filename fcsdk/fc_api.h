@@ -782,6 +782,7 @@ typedef struct tui_widget tui_widget_t;
 #define FC_F18A_GPU_FILL 0xce
 #define FC_F18A_GPU_INFO 0xcf
 #define FC_F18A_GPU_CALL 0xd0
+#define FC_TUI_SET_TAB_FOCUS 0xd1
 
 // function: void audio_beep()
 DECL_FC_API_CALL(FC_AUDIO_BEEP, audio_beep, void, (), ())
@@ -1409,5 +1410,8 @@ DECL_FC_API_CALL(FC_F18A_GPU_INFO, f18a_gpu_info, int, (struct F18aGpuInfo* info
 
 // function: int f18a_gpu_call(struct GpuCall* call)
 DECL_FC_API_CALL(FC_F18A_GPU_CALL, f18a_gpu_call, int, (struct GpuCall* call), (call))
+
+// function: void tui_set_tab_focus(int enable)
+DECL_FC_API_CALL(FC_TUI_SET_TAB_FOCUS, tui_set_tab_focus, void, (int enable), (enable))
 
 #endif

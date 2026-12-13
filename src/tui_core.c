@@ -23,6 +23,7 @@ int tui_init(void* pool, int size) {
     tui_ctx->mouse_prev = 0;
     tui_ctx->mouse_col = 0;
     tui_ctx->mouse_row = 0;
+    tui_ctx->tab_focus = 1;
     tui_ctx->pool_start = (unsigned char*)pool + sizeof(struct tui_state);
     tui_ctx->pool_end = (unsigned char*)pool + size;
     tui_ctx->pool_cur = tui_ctx->pool_start;
