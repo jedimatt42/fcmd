@@ -5,6 +5,6 @@
 
 int moreHelpHeight(char* tok);
 
-DECLARE_BANKED(moreHelpHeight, BANK(11), int, bk_moreHelpHeight, (char* tok), (tok))
+DECLARE_BANKED(moreHelpHeight, BANK(14), int, bk_moreHelpHeight, (char* tok), (tok))
 
 #endif

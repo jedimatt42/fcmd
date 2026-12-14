@@ -19,6 +19,7 @@ int tui_init(void* pool, int size) {
     tui_ctx->mouse.my = 0;
     tui_ctx->mouse.buttons = 0;
     tui_ctx->mouse_on = 0;
+    tui_ctx->mouse_shown = 0;
     tui_ctx->mouse_depth = 0;
     tui_ctx->mouse_prev = 0;
     tui_ctx->mouse_col = 0;

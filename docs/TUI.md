@@ -300,11 +300,19 @@ enabled:
 
 ```c
 if (tui_mouse_enable()) {
-    /* pointer is visible and clicks are reported by tui_get_event */
+    /* mouse events are reported by tui_get_event */
 }
 ...
 tui_mouse_disable();
 ```
+
+`tui_mouse_enable` activates the mouse but does not show the pointer. The
+pointer stays hidden until the mouse is moved or a button is pressed for the
+first time; while hidden, the TIPI is polled without touching the VDP. The
+click that first brings the pointer up is consumed and not reported, so a
+button press cannot activate the widget under the centre of the screen. The
+pointer then appears at the centre of the screen, because TIPI reports
+relative movement only.
 
 Enable/disable calls nest, so a dialog can enable the mouse without hiding a
 pointer that the application already turned on. Mouse support is available on

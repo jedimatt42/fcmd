@@ -19,7 +19,8 @@ struct tui_state {
     unsigned char* pool_end;
     unsigned char* pool_cur;
     struct MouseData mouse;     /* pointer position and buttons (TIPI mouse) */
-    unsigned char mouse_on;     /* pointer sprite is owned by the TUI */
+    unsigned char mouse_on;     /* mouse tracking is enabled by the TUI */
+    unsigned char mouse_shown;  /* pointer sprite has been placed */
     unsigned char mouse_depth;  /* nested tui_mouse_enable/disable calls */
     unsigned char mouse_prev;   /* button mask from the previous poll */
     unsigned char mouse_col;    /* last reported character cell */

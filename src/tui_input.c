@@ -29,17 +29,15 @@ int tui_mouse_enable(void) {
         return 1;
     }
     if (!tui_mouse_available()) return 0;
-    int c, r;
     tui_ctx->mouse.mx = 0;
     tui_ctx->mouse.my = 0;
     tui_ctx->mouse.buttons = 0;
-    bk_enablePointer(&tui_ctx->mouse);
     tui_ctx->mouse_on = 1;
+    tui_ctx->mouse_shown = 0;   /* first movement or click shows the pointer */
     tui_ctx->mouse_depth = 1;
     tui_ctx->mouse_prev = 0;
-    tui_mouse_cell(&c, &r);
-    tui_ctx->mouse_col = (unsigned char)c;
-    tui_ctx->mouse_row = (unsigned char)r;
+    tui_ctx->mouse_col = 0;
+    tui_ctx->mouse_row = 0;
     return 1;
 }
 
@@ -47,8 +45,11 @@ void tui_mouse_disable(void) {
     if (!tui_ctx || !tui_ctx->mouse_depth) return;
     tui_ctx->mouse_depth--;
     if (tui_ctx->mouse_depth) return;
-    bk_disablePointer();
+    if (tui_ctx->mouse_shown) {
+        bk_disablePointer();
+    }
     tui_ctx->mouse_on = 0;
+    tui_ctx->mouse_shown = 0;
     tui_ctx->mouse_prev = 0;
 }
 
@@ -170,6 +171,45 @@ int tui_get_event(struct tui_event* ev) {
     }
 
     if (tui_ctx->mouse_on) {
+        if (!tui_ctx->mouse_shown) {
+            /* The pointer stays hidden until the mouse is first used. Read the
+               TIPI directly so no sprite table or position is touched before
+               the pointer is placed. */
+            tui_ctx->mouse.mx = 0;
+            tui_ctx->mouse.my = 0;
+            tui_ctx->mouse.buttons = 0;
+            bk_tipi_mouse(&tui_ctx->mouse);
+
+            unsigned char buttons = (unsigned char)tui_ctx->mouse.buttons;
+            unsigned char pressed = buttons & ~tui_ctx->mouse_prev;
+            tui_ctx->mouse_prev = buttons;
+
+            if (!tui_ctx->mouse.mx && !tui_ctx->mouse.my && !pressed) {
+                return 0;
+            }
+
+            /* TIPI only reports relative movement, so the pointer appears at
+               the centre of the screen. */
+            bk_enablePointer(&tui_ctx->mouse);
+            tui_ctx->mouse_shown = 1;
+
+            int col, row;
+            tui_mouse_cell(&col, &row);
+            tui_ctx->mouse_col = (unsigned char)col;
+            tui_ctx->mouse_row = (unsigned char)row;
+
+            if (pressed) {
+                /* The click that brings the pointer up is consumed. */
+                return 0;
+            }
+
+            ev->mx = col;
+            ev->my = row;
+            ev->buttons = buttons;
+            ev->type = TUI_EV_MOUSE_MOVE;
+            return 1;
+        }
+
         tui_ctx->mouse.mx = 0;
         tui_ctx->mouse.my = 0;
         bk_updatePointer(&tui_ctx->mouse);

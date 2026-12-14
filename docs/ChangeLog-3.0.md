@@ -401,6 +401,9 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
   - `exec_cmd` now returns the executed command's result code.
 - **TUI mouse**
   - Added `tui_mouse_enable` and `tui_mouse_disable`.
+  - The pointer stays hidden after `tui_mouse_enable` until the mouse is moved
+    or clicked; the first click is consumed so it cannot activate the widget
+    under the centre of the screen.
   - Dialog helpers enable/disable the mouse automatically; applications using
     their own event loop can enable it explicitly.
 - **VIRGIL99**
