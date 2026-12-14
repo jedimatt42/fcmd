@@ -12,58 +12,19 @@
 #include "redirect.h"
 #include <conio.h>
 #include <vdp.h>
-
-#define KEY_BREAK 2
-#define KEY_BREAK_ALT 131
-
-/*
- * Rows used by one DISPLAY/VARIABLE record, including terminal wrapping and
- * the newline that 'type' style output adds after records shorter than 80.
- */
-static int record_rows(int len) {
-  int width = (int) displayWidth;
-
-  if (len == 80) {
-    return (80 + width - 1) / width;
-  }
-  return (len / width) + 1;
-}
-
-static void clear_prompt_line(void) {
-  bk_cursorGoto(1, (int) displayHeight);
-  for (int i = 1; i < (int) displayWidth; i++) {
-    bk_tputc(' ');
-  }
-  bk_cursorGoto(1, (int) displayHeight);
-}
-
-/*
- * Wait at the bottom of the screen. Any key except Q continues; Q, FCTN-4, or
- * CTRL-C stops paging. Returns 1 when the user wants to stop.
- */
-static int more_prompt(void) {
-  bk_cursorGoto(1, (int) displayHeight);
-  tputs_rom("-- More --");
-
-  unsigned int key = bk_cgetc(CUR_INSERT);
-  if (key == KEY_BREAK || key == KEY_BREAK_ALT) {
-    request_break = 1;
-    clear_prompt_line();
-    return 1;
-  }
-  if (key == 'q' || key == 'Q') {
-    clear_prompt_line();
-    return 1;
-  }
-
-  return 0;
-}
+#include "more_prompt.h"
 
 int handleMore() {
   struct DeviceServiceRoutine* dsr;
   char namebuf[256];
+  int view = 0;
 
   char* peek = bk_strtokpeek(0, ' ');
+  if (peek && bk_strcmpi(str2ram("/v"), peek) == 0) {
+    view = 1;
+    bk_strtok(0, ' '); // consume the option
+    peek = bk_strtokpeek(0, ' ');
+  }
   if (peek == 0) {
     /* No explicit path: consume the previous pipeline stage, if any. */
     char pipein[MAX_VAR_VAL + 1];
@@ -103,7 +64,7 @@ int handleMore() {
   }
 
   int rows_left = (int) displayHeight - 1 - (int) conio_y;
-  if (paging && rows_left < 1) {
+  if (paging && (view || rows_left < 1)) {
     bk_term_cls();
     rows_left = page_rows;
   }
@@ -122,12 +83,12 @@ int handleMore() {
     }
 
     int len = pab.CharCount;
-    int rows = record_rows(len);
+    int rows = (len / (int) displayWidth) + 1;
 
     /* Read ahead first, so a file ending exactly at the page boundary does
        not prompt for an empty next page. */
     if (paging && rows_left < rows) {
-      if (more_prompt()) {
+      if (bk_more_prompt()) {
         break;
       }
       bk_term_cls();
@@ -147,5 +108,12 @@ int handleMore() {
   }
 
   bk_dsr_close(dsr, &pab);
+
+  /* /v keeps the last page on screen until the user dismisses it, even when
+     the file fits in one screen or ends exactly at a page boundary. */
+  if (paging && view && !request_break) {
+    bk_more_prompt();
+    bk_more_clear_prompt_line();
+  }
   return failed;
 }

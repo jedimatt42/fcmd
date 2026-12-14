@@ -111,11 +111,10 @@ void b14Help(char* tok) {
     );
   } else if (matchcmd(tok, "more")) {
     wraptext("==Page Through Text==\n\n"
-      "more [filepath]\n\n"
-      "Display a text file one screen at a time. Press any key to continue; "
-      "press Q to stop.\n\n"
-      "With no filepath, the PIPEIN variable is used, so output from an "
-      "earlier pipeline stage can be read directly:\n\n"
+      "more [/v] [filepath]\n\n"
+      "Page a text file. Any key continues; Q stops. /v clears the screen "
+      "and always waits at the end.\n\n"
+      "No filepath reads PIPEIN (pipeline input):\n\n"
       "dir | more\n"
     );
   } else if (matchcmd(tok, "palette")) {

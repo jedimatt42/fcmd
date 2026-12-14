@@ -724,7 +724,7 @@ $
 
 ## Page Through Text
 
-`more [filepath]`
+`more [/v] [filepath]`
 
 Display a DISPLAY/VARIABLE text file one screen at a time. The page size adapts
 to the current screen.
@@ -732,15 +732,26 @@ to the current screen.
 With no filepath, `more` reads the pipeline input from `$PIPEIN`, so
 `dir /w | more` works directly.
 
-Press any key for the next page; press `Q` to stop. If output is redirected,
-`more` prints the whole input without pausing so the target receives the
-complete text.
+Press any key for the next page; press `Q` to stop. The `-- More --` prompt is
+cleared when it is dismissed.
+
+`/v` selects viewer mode for screen paging: it clears the screen before
+displaying the file and always waits at `-- More --` at the end, even when the
+file is empty or fits on one screen. This keeps a short file visible until a
+key is pressed, which is useful for file-viewer commands. `/v` has no effect
+when output is redirected.
+
+If output is redirected, `more` prints the whole input without pausing so the
+target receives the complete text.
 
 ### Examples
 
 ```
 [1000.TIPI.]
 $ more TIPI.README
+
+[1000.TIPI.]
+$ more /v TIPI.README
 
 [1000.TIPI.]
 $ dir /w | more
