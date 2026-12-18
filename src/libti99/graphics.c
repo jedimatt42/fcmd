@@ -105,7 +105,7 @@ int gfx_screen(int mode, int sprite_mode, int flags) {
     // Lock the F18A before changing modes so set_text80x30_color_raw()'s
     // unlock sequence starts from a known-locked state; calling the F18A
     // unlock twice in a row re-locks it.
-    if (vdp_type == VDP_F18A) bk_lock_f18a();
+    if (VDP_IS_F18A(vdp_type)) bk_lock_f18a();
     int previous_sprite_mode = gfx_sprite_mode;
     gfx_sprite_mode = sprite_mode;
     int result = bk_gfx_setup_mode(mode, sprite_mode, flags);
@@ -196,7 +196,7 @@ static void init_f18a_palette(void) {
 }
 
 int gfx_palette_set(int index, int red, int green, int blue) {
-    if (vdp_type != VDP_F18A) return GFX_ERR_UNSUPPORTED;
+    if (!VDP_IS_F18A(vdp_type)) return GFX_ERR_UNSUPPORTED;
     if (index < 0 || index >= 64 || red < 0 || red > 15 || green < 0 ||
         green > 15 || blue < 0 || blue > 15) return GFX_ERR_RANGE;
     GFX_VDP_GUARD();

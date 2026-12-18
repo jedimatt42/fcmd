@@ -31,7 +31,6 @@ int gfx_get_info(struct GfxInformation* info) {
      */
     if (nTextFlags & (TEXT_WIDTH_40 | TEXT_WIDTH_80)) {
         int attrs = (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) != 0;
-        int f18a = (nTextFlags & TEXT_FLAG_IS_F18A) != 0;
 
         gfx_info.physical_width = displayWidth;
         gfx_info.physical_height = displayHeight;
@@ -42,11 +41,8 @@ int gfx_get_info(struct GfxInformation* info) {
             gfx_info.capabilities |= GFX_CAP_ATTRIBUTES | GFX_CAP_TILES |
                                      GFX_CAP_SPRITES | GFX_CAP_SPRITE_STATUS;
         }
-        if (f18a) {
-            gfx_info.capabilities |= GFX_CAP_F18A_GPU;
-        }
-        if (vdp_type == VDP_F18A) {
-            gfx_info.capabilities |= GFX_CAP_PALETTE;
+        if (VDP_IS_F18A(vdp_type)) {
+            gfx_info.capabilities |= GFX_CAP_PALETTE | GFX_CAP_F18A_GPU;
         }
 
         if (displayWidth == 40) {

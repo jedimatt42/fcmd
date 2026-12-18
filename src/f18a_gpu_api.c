@@ -70,7 +70,9 @@ int f18a_gpu_copy(unsigned int src, unsigned int dst, unsigned int len) {
     if (result != GFX_OK) return result;
     result = f18a_gpu_valid_copy(src, dst, len);
     if (result != GFX_OK) return result;
-    return bk_f18a_gpu_blkcpy_raw(src, dst, len, 0);
+    result = bk_f18a_gpu_blkcpy_raw(src, dst, len, 0);
+    bk_f18a_gpu_restore_lock();
+    return result;
 }
 
 int f18a_gpu_fill(unsigned int dst, int value, unsigned int len) {
@@ -81,7 +83,9 @@ int f18a_gpu_fill(unsigned int dst, int value, unsigned int len) {
     if (result != GFX_OK) return result;
 
     api_write_byte(GPU_FILLBYTE, (unsigned char)value);
-    return bk_f18a_gpu_blkcpy_raw(GPU_FILLBYTE, dst, len, 1);
+    result = bk_f18a_gpu_blkcpy_raw(GPU_FILLBYTE, dst, len, 1);
+    bk_f18a_gpu_restore_lock();
+    return result;
 }
 
 int f18a_gpu_exec(int vector, int flags, unsigned int src, unsigned int dst,
@@ -91,7 +95,9 @@ int f18a_gpu_exec(int vector, int flags, unsigned int src, unsigned int dst,
     if (vector != F18A_GPU_BLKCPY) return GFX_ERR_UNSUPPORTED;
     result = f18a_gpu_valid_copy(src, dst, len);
     if (result != GFX_OK) return result;
-    return bk_f18a_gpu_blkcpy_raw(src, dst, len, flags);
+    result = bk_f18a_gpu_blkcpy_raw(src, dst, len, flags);
+    bk_f18a_gpu_restore_lock();
+    return result;
 }
 
 int f18a_gpu_call(struct GpuCall* call) {
@@ -121,6 +127,7 @@ int f18a_gpu_call(struct GpuCall* call) {
     api_unlock();
     api_trigger(entry);
     if (!api_wait_done()) {
+        bk_f18a_gpu_restore_lock();
         return GFX_ERR_BUSY;
     }
 
@@ -132,5 +139,6 @@ int f18a_gpu_call(struct GpuCall* call) {
         call->result[i] = (hi << 8) | lo;
     }
 
+    bk_f18a_gpu_restore_lock();
     return call->status ? call->status : GFX_OK;
 }

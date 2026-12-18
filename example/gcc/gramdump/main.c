@@ -5,7 +5,7 @@
  * GRAMDUMP - inspect and validate ForceCommand's F18A GPU base image.
  *
  * The host cannot read GRAM directly, so a 20-byte GPU routine is uploaded to
- * VRAM >3F20.  It copies GRAM >4000 to VRAM >3000, where the CPU can read it
+ * VRAM >3F80.  It copies GRAM >4000 to VRAM >3000, where the CPU can read it
  * through the normal data port.
  *
  * The first dump is taken before f18a_gpu_info() is called.  Calling the API
@@ -14,20 +14,20 @@
  * Run this in ForceCommand's F18A 80x30 mode.  The report stays inside one
  * screen so it does not exercise the scroll path it is meant to validate.
  *
- * GPU routine at >3F20:
+ * GPU routine at >3F80:
  *
- *      AORG >3F20
- *      MOV  @>3F40,R0      ; source
- *      MOV  @>3F42,R1      ; destination
- *      MOV  @>3F44,R2      ; byte count
+ *      AORG >3F80
+ *      MOV  @>3FA0,R0      ; source
+ *      MOV  @>3FA2,R1      ; destination
+ *      MOV  @>3FA4,R2      ; byte count
  * LOOP MOVB *R0+,*R1+
  *      DEC  R2
  *      JNE  LOOP
  *      IDLE
  */
 
-#define GPU_CODE_ADDR   0x3F20u
-#define GPU_PARAM_ADDR  0x3F40u
+#define GPU_CODE_ADDR   0x3F80u
+#define GPU_PARAM_ADDR  0x3FA0u
 #define DUMP_VRAM_ADDR  0x3000u
 #define GRAM_ADDR       0x4000u
 #define DUMP_SIZE       0x0200u
@@ -44,9 +44,9 @@
 #define ROW_DONE        14
 
 static const unsigned char gpu_code[] = {
-    0xC0, 0x20, 0x3F, 0x40,     /* MOV  @>3F40,R0 */
-    0xC0, 0x60, 0x3F, 0x42,     /* MOV  @>3F42,R1 */
-    0xC0, 0xA0, 0x3F, 0x44,     /* MOV  @>3F44,R2 */
+    0xC0, 0x20, 0x3F, 0xA0,     /* MOV  @>3FA0,R0 */
+    0xC0, 0x60, 0x3F, 0xA2,     /* MOV  @>3FA2,R1 */
+    0xC0, 0xA0, 0x3F, 0xA4,     /* MOV  @>3FA4,R2 */
     0xDC, 0x70,                 /* MOVB *R0+,*R1+ */
     0x06, 0x02,                 /* DEC  R2 */
     0x16, 0xFD,                 /* JNE  loop */

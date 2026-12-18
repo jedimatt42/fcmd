@@ -3,6 +3,8 @@
 
 #include "vdp.h"
 #include "vdp_internal.h"
+#include "detect_vdp.h"
+#include "f18a_gpu.h"
 #include "gpu_scroll.h"
 #include "dsrutil.h"
 
@@ -29,14 +31,19 @@ void vdp_screen_mode_changed(int mode) {
 		file_buffer = 0x2A00;
 	} else if (mode == VDP_SCREENMODE_TEXT80X60) {
 		// The PAB uses the gap after the attribute table. Keep the file
-		// buffer below the F18A GPU staging area at 0x3D00.
+		// buffer below the F18A GPU workspace at 0x3F00.
 		pab = 0x2640;
 		buffer = 0x3000;
 		file_buffer = 0x3100;
 		file_buffer_size = 0xC00;
 	}
 	vdp_screen_mode_changed_ex(mode, pab, buffer, file_buffer, file_buffer_size);
-	if (mode != VDP_SCREENMODE_GRAPHICS) {
+	if (mode == VDP_SCREENMODE_GRAPHICS) {
+		if (VDP_IS_F18A(vdp_type)) {
+			bk_f18a_gpu_init();
+			VDP_SET_REGISTER(0x39, 0x00);
+		}
+	} else {
 		bk_set_text_scroll();
 	}
 }

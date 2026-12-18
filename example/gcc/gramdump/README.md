@@ -46,12 +46,12 @@ GRAMDUMP blk
 
 1. Checks that the current VDP is an F18A and the mode is
    `GFX_MODE_F18A_TEXT80X30`.
-2. Uploads a 20-byte GPU routine to VRAM `>3F20`:
+2. Uploads a 20-byte GPU routine to VRAM `>3F80`:
 
    ```
-   MOV  @>3F40,R0      ; source
-   MOV  @>3F42,R1      ; destination
-   MOV  @>3F44,R2      ; count
+   MOV  @>3FA0,R0      ; source
+   MOV  @>3FA2,R1      ; destination
+   MOV  @>3FA4,R2      ; count
    MOVB *R0+,*R1+
    DEC  R2
    JNE  loop
@@ -98,13 +98,12 @@ see its entry there.
 ## Reading a failure
 
 - `GPU code upload failed - VRAM port problem` means the bytes read back from
-  `>3F20` did not match. The data port is not writing VRAM normally.
+  `>3F80` did not match. The data port is not writing VRAM normally.
 - `GPU did not run - dump is stale VRAM` means the marker byte in `>3000`
   never changed, even after the tool retried with a fresh F18A unlock. The GPU
   is not executing code.
 - `info: rc=-2` means the display is not an F18A.
-- `info: rc=-3` means the public GPU API does not consider the current mode a
-  managed F18A 80x30 mode.
+- `info: rc=-3` means the public GPU API rejected the current mode.
 - `info: rc=-5` means the base upload or verification timed out.
 - `base: IDLE stub, no ForceCommand >FC01` after `f18a_gpu_info()` succeeded
   is a contradiction: the API verified the base, so re-run the tool and check
@@ -114,7 +113,7 @@ see its entry there.
 
 ## VRAM used
 
-The test uses `>3000-31FF` as the transfer buffer, `>3F20-3F45` for the
-uploaded routine and its parameters, and the normal GPU mailbox at `>3F00`.
+The test uses `>3000-31FF` as the transfer buffer, `>3F80-3FA5` for the
+uploaded routine and its parameters, and the normal GPU workspace at `>3F00-3F6B`.
 Those are scratch in ForceCommand's 80x30 mode. It does not modify the screen
 tables or the ForceCommand GPU base.

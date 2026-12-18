@@ -28,7 +28,9 @@ static void reload_charset(void) {
 static void gfx_set_mode_info(int mode, int width, int height, int physical_width,
                               int physical_height, int colors, int color_model,
                               int capabilities, int page_count) {
-    if (vdp_type == VDP_F18A) capabilities |= GFX_CAP_PALETTE;
+    if (VDP_IS_F18A(vdp_type)) {
+        capabilities |= GFX_CAP_PALETTE | GFX_CAP_F18A_GPU;
+    }
     gfx_info.vdp_type = vdp_info_type();
     gfx_info.isPal = pal;
     gfx_info.mode = mode;
@@ -204,23 +206,26 @@ static int setup_text40(void) {
 }
 
 static int setup_graphics2(void) {
-    // Pattern 0x0000-0x17FF, name 0x1800-0x1AFF, sprite attributes 0x1B00,
-    // color 0x2000-0x37FF, sprite patterns 0x3800-0x3FFF.
+    // Pattern 0x0000-0x17FF, sprite patterns 0x1800-0x1FFF,
+    // color 0x2000-0x37FF, name 0x3800-0x3AFF, file buffer 0x3B00-0x3CFF,
+    // parameter buffer 0x3D00-0x3DFF, PAB 0x3E00-0x3EFF, GPU mailbox
+    // 0x3F00-0x3F2F, GPU staging 0x3F30-0x3F7F, sprite attributes 0x3F80.
+    // This keeps the F18A/PICO9918 GPU workspace clear of every table.
     set_tms_registers(VDP_MODE1_16K | VDP_MODE1_UNBLANK |
                       VDP_MODE1_INT | gfx_sprite_mode, VDP_MODE0_BITMAP,
-                      6, 0xff, 3, 0x36, 7);
+                      0x0e, 0xff, 3, 0x7f, 3);
     gUnblank = VDP_MODE1_16K | VDP_MODE1_UNBLANK |
                VDP_MODE1_INT | gfx_sprite_mode;
-    gImage = 0x1800;
+    gImage = 0x3800;
     gColor = 0x2000;
     gPattern = 0;
-    gSprite = 0x1b00;
-    gSpritePat = 0x3800;
+    gSprite = 0x3f80;
+    gSpritePat = 0x1800;
     nTextFlags = TEXT_FLAG_IS_BITMAPPED;
     displayWidth = 256;
     displayHeight = 192;
     clear_bitmap();
-    set_resources(0x1d00, 0x1c00, 0x1e00, 0x0200);
+    set_resources(0x3e00, 0x3d00, 0x3b00, 0x0200);
     gfx_set_mode_info(GFX_MODE_GRAPHICS2, 256, 192, 256, 192, 16,
                          GFX_COLOR_INDEXED, GFX_CAP_PIXELS | GFX_CAP_LINES |
                          GFX_CAP_CIRCLES | GFX_CAP_PAINT | GFX_CAP_SPRITES |
@@ -465,6 +470,16 @@ int gfx_setup_mode(int mode, int sprite_mode, int flags) {
     vdpchar = vdpchar_default;
     scrn_scroll = scrn_scroll_none;
     VDP_INT_CTRL = VDP_INT_CTRL_DISABLE_ALL;
+    /*
+     * Install or verify the F18A/PICO9918 GPU base for every graphics mode
+     * that has a setup routine. The staging and boot areas are reserved in
+     * all layouts, including Graphics 2. Graphics modes expect the F18A
+     * locked after setup.
+     */
+    if (VDP_IS_F18A(vdp_type)) {
+        bk_f18a_gpu_init();
+        VDP_SET_REGISTER(0x39, 0x00);
+    }
     if (mode == GFX_MODE_GRAPHICS1) return setup_graphics1(flags);
     if (mode == GFX_MODE_GRAPHICS2) return setup_graphics2();
     if (mode == GFX_MODE_MULTICOLOR) return setup_multicolor();

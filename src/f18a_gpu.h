@@ -5,8 +5,8 @@
 
 /*
  * ForceCommand owns the F18A GPU GRAM. The base image is copied to >4000
- * after F18A detection and text mode setup. It is staged in VRAM at >3D00;
- * the bootstrap is at >3E00.
+ * after F18A/PICO9918 detection and mode setup, in text and graphics modes
+ * alike. It is staged in VRAM at >3F30; the bootstrap is at >3F10.
  *
  *   >4000  IDLE
  *   >4002  >FC01 magic
@@ -24,8 +24,8 @@
 #define GPU_BLKCPY_CORE   0x4018
 #define GPU_FREE_INIT     0x403C
 #define GPU_BASE_LEN      0x003C
-#define GPU_BASE_STAGE_ADDR 0x3D00
-#define GPU_BOOT_ADDR     0x3E00
+#define GPU_BASE_STAGE_ADDR 0x3F30
+#define GPU_BOOT_ADDR     0x3F10
 #define GPU_BOOT_LEN      0x0020
 #define GPU_STACK_TOP     0x47FE
 #define GPU_STACK_LIMIT   0x4700
@@ -96,6 +96,7 @@ int f18a_gpu_call(struct GpuCall* call);
 /* Internal support in bank 7. */
 int f18a_gpu_init(void);
 int f18a_gpu_ready(void);
+void f18a_gpu_restore_lock(void);
 int f18a_gpu_blkcpy_raw(unsigned int src, unsigned int dst, unsigned int len,
                         int flags);
 unsigned int f18a_gpu_get_free(void);
@@ -117,6 +118,7 @@ DECLARE_BANKED(f18a_gpu_call, BANK(0), int, bk_f18a_gpu_call, (struct GpuCall* c
 /* Internal helpers live in bank 7. */
 DECLARE_BANKED(f18a_gpu_init, BANK(7), int, bk_f18a_gpu_init, (), ())
 DECLARE_BANKED(f18a_gpu_ready, BANK(7), int, bk_f18a_gpu_ready, (), ())
+DECLARE_BANKED_VOID(f18a_gpu_restore_lock, BANK(7), bk_f18a_gpu_restore_lock, (), ())
 DECLARE_BANKED(f18a_gpu_blkcpy_raw, BANK(7), int, bk_f18a_gpu_blkcpy_raw, (unsigned int src, unsigned int dst, unsigned int len, int flags), (src, dst, len, flags))
 DECLARE_BANKED(f18a_gpu_get_free, BANK(7), unsigned int, bk_f18a_gpu_get_free, (), ())
 DECLARE_BANKED(f18a_gpu_get_entry, BANK(7), unsigned int, bk_f18a_gpu_get_entry, (), ())

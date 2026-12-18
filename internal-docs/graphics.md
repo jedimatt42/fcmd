@@ -167,11 +167,14 @@ not support sprites; passing an invalid value remains an error.
 #define GFX_CAP_F18A_GPU         0x2000
 ```
 
-`GFX_CAP_F18A_GPU` is reported for the F18A 40x30 layout and the
-F18A/PICO9918 80x24/30/48/60 attribute text modes. It means the public
+`GFX_CAP_F18A_GPU` is reported for every F18A/PICO9918 mode supported by
+`gfx_screen()`: the text modes (including the F18A 40x30 layout and the
+80x24/30/48/60 attribute layouts) and the TMS9918A-compatible graphics modes
+(Graphics 1, Graphics 2, and Multicolor). It means the public
 `f18a_gpu_copy()`, `f18a_gpu_fill()`, `f18a_gpu_exec()`, and
 `f18a_gpu_call()` functions are available. ForceCommand installs its own base
-image at GRAM `>4000`; see [f18a-gpu.md](f18a-gpu.md).
+image at GRAM `>4000` and reserves the GPU workspace at VRAM
+`0x3F00-0x3F6B`; see [f18a-gpu.md](f18a-gpu.md).
 
 `GFX_CAP_TILES`, `GFX_CAP_SPRITES`, and `GFX_CAP_SPRITE_STATUS` are reported
 for the per-character 80-column text modes (80x24/30/48/60). `gfx_tile` uses
@@ -535,8 +538,10 @@ assume fixed addresses.
 
 TMS9918A-compatible tables are laid out without overlap:
 
-- GRAPHICS2: pattern `0x0000-0x17FF`, name `0x1800-0x1AFF`, sprite attributes
-  `0x1B00`, color `0x2000-0x37FF`, sprite patterns `0x3800-0x3FFF`.
+- GRAPHICS2: pattern `0x0000-0x17FF`, sprite patterns `0x1800-0x1FFF`,
+  color `0x2000-0x37FF`, name `0x3800-0x3AFF`, file data buffer
+  `0x3B00-0x3CFF`, filename/parameter buffer `0x3D00-0x3DFF`, PAB `0x3E00`,
+  GPU workspace `0x3F00-0x3F6B`, sprite attributes `0x3F80-0x3FFF`.
 - MULTICOLOR: pattern `0x0000-0x07FF`, name `0x0800-0x0AFF`, sprite attributes
   `0x1B00`, sprite patterns `0x1000-0x17FF` (color table unused).
 - GRAPHICS1: character patterns and sprite patterns intentionally share the
@@ -544,8 +549,8 @@ TMS9918A-compatible tables are laid out without overlap:
   sprite pattern overwrites the same-numbered character pattern).
 
 The implementation must account for ForceCommand's existing reserved VRAM,
-including command/history storage and the F18A GPU mailbox at
-`0x3F00-0x3F2F`. ForceCommand
+including command/history storage and the F18A GPU workspace at
+`0x3F00-0x3F6B`. ForceCommand
 filesystem calls also use VDP-resident PAB, parameter, and file-data buffers.
 Those buffers must be relocated and reserved as part of each successful mode
 change; applications must use the addresses reported by the existing system

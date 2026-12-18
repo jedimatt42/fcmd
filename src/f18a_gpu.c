@@ -13,8 +13,9 @@ static unsigned int gpu_free;
 static unsigned int gpu_entry;
 static int gpu_base_ready;
 
-// The staging area must not overlap the filesystem buffers: 80x48 uses
-// >2A00-3AFF, 80x60 uses >3100-3CFF, and the bootstrap lives at >3E00.
+// The staging area (>3F30-3F6B) sits in the gap above the mailbox. It is
+// clear of every text and graphics layout, including Graphics 2's resources
+// and sprite attribute table at >3F80.
 #define GPU_BASE_CHECK_ADDR GPU_BASE_STAGE_ADDR
 
 static void gpu_unlock(void) {
@@ -95,7 +96,7 @@ static int gpu_upload_base(void) {
 }
 
 int f18a_gpu_init(void) {
-    if (vdp_type != VDP_F18A) {
+    if (!VDP_IS_F18A(vdp_type)) {
         return GFX_ERR_UNSUPPORTED;
     }
 
@@ -129,23 +130,37 @@ int f18a_gpu_init(void) {
     return GFX_OK;
 }
 
+void f18a_gpu_restore_lock(void) {
+    /*
+     * F18A/PICO9918 text modes that use the enhanced registers (40x30 and
+     * the 80-column attribute layouts) rely on the F18A staying unlocked.
+     * Graphics and standard text modes expect it locked again after a GPU
+     * operation.
+     */
+    if (!(nTextFlags & (TEXT_FLAG_IS_F18A | TEXT_FLAG_HAS_ATTRIBUTES))) {
+        VDP_SET_REGISTER(0x39, 0x00);
+    }
+}
+
 int f18a_gpu_ready(void) {
     int result;
 
-    if (vdp_type != VDP_F18A) {
+    if (!VDP_IS_F18A(vdp_type)) {
         return GFX_ERR_UNSUPPORTED;
     }
-    // The GPU base is installed by the F18A text setups, including the
-    // 80x24/30 and PICO9918 80x48/60 position-attribute modes.
-    if (!(nTextFlags & TEXT_FLAG_IS_F18A)) {
-        return GFX_ERR_WRONG_MODE;
-    }
+    /*
+     * The GPU base is installed by every F18A/PICO9918 mode setup, including
+     * the text and TMS9918A-compatible graphics modes. If a caller reaches
+     * the API before a setup has run, install it now; the staging and boot
+     * addresses are reserved in all modes.
+     */
     if (!gpu_base_ready) {
         result = f18a_gpu_init();
         if (result != GFX_OK) {
             return result;
         }
     }
+    f18a_gpu_restore_lock();
     return GFX_OK;
 }
 

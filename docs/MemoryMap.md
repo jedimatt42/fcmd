@@ -106,13 +106,14 @@ When F18A/PICO9918 GPU support is active, this VRAM is reserved:
 
 | Range | Use |
 | --- | --- |
-| `0x3D00–0x3D3B` | GPU base image staging |
-| `0x3E00–0x3E1F` | GPU bootstrap |
 | `0x3F00–0x3F2F` | GPU mailbox and parameter block |
+| `0x3F30–0x3F6B` | GPU base image staging |
 
-The text layouts below keep this range clear. Graphics layouts that place a
-framebuffer or sprite table over it cannot use GPU acceleration at the same
-time.
+The 32-byte bootstrap occupies `0x3F10–0x3F2F` only during a base upload; the
+mailbox is not used until the upload completes. The text and
+TMS9918A-compatible graphics layouts below keep the GPU workspace at
+`0x3F00–0x3F6B` clear, so the F18A/PICO9918 GPU is available in all of those
+modes.
 
 ## Text modes
 
@@ -125,7 +126,7 @@ time.
 | `0x2160` | PAB |
 | `0x2300–0x23FF` | Filename/parameter buffer |
 | `0x2400–0x34FF` | File data buffer (17 sectors) |
-| `0x3D00–0x3F2F` | F18A/PICO9918 GPU workspace, when active |
+| `0x3F00–0x3F6B` | F18A/PICO9918 GPU workspace, when active |
 
 ### 80x24 text (V9938/V9958)
 
@@ -136,7 +137,7 @@ time.
 | `0x2160` | PAB |
 | `0x2300–0x23FF` | Filename/parameter buffer |
 | `0x2400–0x34FF` | File data buffer (17 sectors) |
-| `0x3D00–0x3F2F` | F18A/PICO9918 GPU workspace, when active |
+| `0x3F00–0x3F6B` | F18A/PICO9918 GPU workspace, when active |
 
 ### 80x26 text (V9938/V9958)
 
@@ -147,7 +148,7 @@ time.
 | `0x2160` | PAB |
 | `0x2300–0x23FF` | Filename/parameter buffer |
 | `0x2400–0x34FF` | File data buffer (17 sectors) |
-| `0x3D00–0x3F2F` | F18A/PICO9918 GPU workspace, when active |
+| `0x3F00–0x3F6B` | F18A/PICO9918 GPU workspace, when active |
 
 ### F18A/PICO9918 80x24 attribute text
 
@@ -161,7 +162,7 @@ time.
 | `0x2160` | PAB |
 | `0x2300–0x23FF` | Filename/parameter buffer |
 | `0x2400–0x34FF` | File data buffer (17 sectors) |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 ### F18A 80x30 attribute text
 
@@ -175,7 +176,7 @@ time.
 | `0x2160` | PAB |
 | `0x2300–0x23FF` | Filename/parameter buffer |
 | `0x2400–0x34FF` | File data buffer (17 sectors) |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 ### PICO9918 80x48 attribute text
 
@@ -188,7 +189,7 @@ time.
 | `0x2700` | PAB |
 | `0x2900–0x29FF` | Filename/parameter buffer |
 | `0x2A00–0x3AFF` | File data buffer (17 sectors) |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 ### PICO9918 80x60 attribute text
 
@@ -201,7 +202,7 @@ time.
 | `0x2800–0x2FFF` | Character and sprite pattern table |
 | `0x3000–0x30FF` | Filename/parameter buffer |
 | `0x3100–0x3CFF` | File data buffer (12 sectors) |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 ## TMS9918A-compatible graphics modes
 
@@ -216,7 +217,7 @@ time.
 | `0x2800–0x28FF` | Filename/parameter buffer |
 | `0x2900–0x34FF` | File data buffer (12 sectors) |
 | `0x3A00` | PAB |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 Graphics 1 is a tile mode. The character and sprite pattern tables intentionally
 share `0x0800–0x0FFF`; use the tile and sprite APIs rather than pixel calls.
@@ -226,17 +227,17 @@ share `0x0800–0x0FFF`; use the tile and sprite APIs rather than pixel calls.
 | Range | Contents |
 | --- | --- |
 | `0x0000–0x17FF` | Pattern (bitmap) table |
-| `0x1800–0x1AFF` | Name table |
-| `0x1B00–0x1B7F` | Sprite attribute table |
-| `0x1C00–0x1CFF` | Filename/parameter buffer |
-| `0x1D00` | PAB |
-| `0x1E00–0x1FFF` | File data buffer (2 sectors) |
+| `0x1800–0x1FFF` | Sprite pattern table |
 | `0x2000–0x37FF` | Color table |
-| `0x3800–0x3FFF` | Sprite pattern table |
+| `0x3800–0x3AFF` | Name table |
+| `0x3B00–0x3CFF` | File data buffer (2 sectors) |
+| `0x3D00–0x3DFF` | Filename/parameter buffer |
+| `0x3E00` | PAB |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
+| `0x3F80–0x3FFF` | Sprite attribute table |
 
-The F18A/PICO9918 GPU workspace at `>3D00–>3F2F` overlaps the Graphics 2 sprite
-pattern table, so GPU acceleration is not available together with those
-sprites.
+The F18A/PICO9918 GPU workspace is kept clear of the Graphics 2 tables, so
+GPU acceleration is available together with Graphics 2 sprites.
 
 ### Multicolor
 
@@ -249,7 +250,7 @@ sprites.
 | `0x2800–0x28FF` | Filename/parameter buffer |
 | `0x2900–0x34FF` | File data buffer (12 sectors) |
 | `0x3B00` | PAB |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 Multicolor has no color table; color comes from the four bytes of each
 pattern definition.
@@ -266,7 +267,7 @@ pattern definition.
 | `0x1D00` | PAB |
 | `0x1E00–0x1FFF` | File data buffer (2 sectors) |
 | `0x2000–0x37FF` | Color table |
-| `0x3D00–0x3F2F` | GPU workspace, when active |
+| `0x3F00–0x3F6B` | GPU workspace, when active |
 
 Graphics 3 uses the TMS9918A-compatible name/pattern/color layout but is
 displayed by a V9938 or V9958. It does not use sprites.

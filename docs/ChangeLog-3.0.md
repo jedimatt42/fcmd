@@ -115,10 +115,15 @@ repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.
     `sys_info`, and `SYSINFO` displays `PICO9918`. `VDP_IS_F18A()` matches both
     F18A and PICO9918.
   - All text modes use the F18A/PICO9918 GPU BLKCPY scroll when available.
-  - The F18A GPU base is staged at VRAM `>3D00` rather than `>3000`, clear of
-    the 80x48 and 80x60 filesystem buffers; the 80x60 file buffer now ends at
-    `>3CFF`. The public GPU API accepts every F18A/PICO9918 attribute text
-    mode, including 80x24/48/60, not just 80x30.
+  - The F18A/PICO9918 GPU is also set up in every TMS9918A-compatible graphics
+    mode with a setup routine (Graphics 1, Graphics 2, and Multicolor), and
+    `GFX_CAP_F18A_GPU` is reported in those modes. Graphics 2's tables were
+    rearranged so the GPU workspace at `>3F00–>3F6B` no longer overlaps its
+    sprite patterns or other tables.
+  - The F18A GPU base is staged at VRAM `>3F30` with the bootstrap at `>3F10`,
+    clear of the 80x48 and 80x60 filesystem buffers; the 80x60 file buffer now
+    ends at `>3CFF`. The public GPU API accepts every F18A/PICO9918 text mode,
+    including 80x24/48/60, not just 80x30.
   - `gfx_get_info` now reports the live name, pattern, colour and sprite table
     addresses and the current screen size. Previously it cached the tables of
     the mode in which it was first called, so an application that queried the

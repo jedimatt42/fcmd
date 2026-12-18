@@ -5,10 +5,12 @@ resident preload: 1.C does not provide one, and 1.9's catalog routines are not
 used.
 
 The base image is `src/gpu_base.asm`, a 60-byte data blob copied into GRAM
-after F18A detection and text mode setup. A 32-byte bootstrap copies the
-image and initializes the GPU stack pointer. The base image is staged at VRAM
-`>3D00`, clear of the 80x48 and 80x60 filesystem file buffers; the bootstrap
-itself is at `>3E00`.
+after F18A/PICO9918 detection and mode setup, in text and graphics modes
+alike. A 32-byte bootstrap copies the image and initializes the GPU stack
+pointer. The base image is staged at VRAM `>3F30`; the bootstrap itself is at
+`>3F10`. The bootstrap overlaps the upper mailbox bytes only while an upload
+is in progress; the mailbox is not used until the upload completes and the
+bootstrap is rewritten before every upload.
 
 ## GRAM layout
 
@@ -26,21 +28,28 @@ itself is at `>3E00`.
 `>4000` is a safe `IDLE` for a stray power-on trigger. Host code always
 triggers a specific entry; nothing relies on the default PC.
 
-The base image is uploaded with a VRAM bootstrap at `>3E00`:
+The base image is uploaded with a VRAM bootstrap at `>3F10`:
 
 1. Unlock the F18A: clear VR57, then write `>1C` twice. Clearing first makes
    the sequence work whether the F18A was locked or already unlocked.
-2. Copy the base image and bootstrap from FCMD ROM to VRAM (`>3D00` and
-   `>3E00` respectively).
-3. Trigger the bootstrap at `>3E00`; it copies the base to GRAM `>4000`, sets
+2. Copy the base image and bootstrap from FCMD ROM to VRAM (`>3F30` and
+   `>3F10` respectively).
+3. Trigger the bootstrap at `>3F10`; it copies the base to GRAM `>4000`, sets
    `R15 = >47FE`, writes `>FF` to `>3F0E`, and idles.
 4. Verify by calling the host BLKCPY entry to copy `>4000-403B` back to VRAM
-   and checking `IDLE` and the `>FC01` magic.
+   at `>3F30` and checking `IDLE` and the `>FC01` magic.
 
 `f18a_gpu_init()` is idempotent. If the base magic is still present, it keeps
 the current `gpu_free` and `gpu_entry`; otherwise it uploads again and resets
 the free pointer. This matters when `setupScreen` resets the F18A but the GRAM
 contents survive.
+
+`gfx_setup_mode()` calls `f18a_gpu_init()` for every F18A/PICO9918 graphics
+mode with a setup routine (Graphics 1, Graphics 2, and Multicolor), and the
+legacy `set_graphics()` path does the same. The workspace at `>3F00->3F6B` is
+kept clear in all text and TMS9918A-compatible graphics layouts. Graphics
+modes expect the F18A locked after a GPU operation; text modes that use the
+enhanced registers (40x30 and the 80-column attribute layouts) stay unlocked.
 
 ## Mailbox
 
@@ -81,7 +90,8 @@ save any live registers around the call.
 Graphics fills reach the same routine through `vdp_fill_fast()`: text clears and
 TUI runs, graphics-mode table clears, and a uniform GRAPHICS2/3 full-screen
 paint all use it for runs of at least 24 bytes. The F18A is left locked after a
-graphics-mode fill so later mode setup starts from a known state.
+graphics-mode fill so later mode setup starts from a known state. The public
+GPU API restores the lock after each call in graphics and standard text modes.
 
 ## Executable GPU blobs
 
