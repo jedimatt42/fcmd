@@ -36,10 +36,15 @@ ForceCommand finds:
 CONFIGROOT=TIPI.CONFIG.
 ```
 
-Programs can keep per-program configuration files directly in this directory.
+Programs can keep per-program configuration files or directories in this directory.
 For example, CATMAN stores its settings in `CATMAN/CFG`, giving the full path
 `TIPI.CONFIG.CATMAN/CFG`. The value includes the trailing dot directory
 separator.
+
+If a program only has one config file, it is recommended that it is a file in the 
+config root. If a program has more than one config file, it is recommended that
+the program create a directory within the CONFIGROOT and keep its files in that
+directory.
 
 ### CLOCK
 
