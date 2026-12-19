@@ -72,6 +72,13 @@ void setupScreenEx(int width, int height) {
     // VDP_SET_REGISTER(VDP_REG_SAL, 0x06);
     VDP_SET_REGISTER(VDP_REG_SDT, 0x00);
     VDP_SET_REGISTER(VDP_REG_COL, 0xF3);
+    if (vdp_type == VDP_F18A) {
+      // The EA5 environment has no sprites in text modes, but the F18A keeps
+      // R0x33 at >20 (32 sprites). Writing R0x33 needs the F18A unlocked, and
+      // it stays unlocked: locking again would reset R0x33.
+      unlock_f18a();
+      VDP_SET_REGISTER(0x33, 0);
+    }
     // erase first 4k of vdp
     vdpmemset(0, 0, 4192);
     // TODO load ea copyright and cursor

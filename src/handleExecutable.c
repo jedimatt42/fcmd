@@ -55,9 +55,24 @@ static int gpu_blob_length;
 
 #define SAMS_REG(x) *((volatile int*)(0x4000 + (x << 1)))
 
+/*
+ * Record the pages the SAMS mapper is actually using. sams_map_shadow only
+ * tracks mappings made through sams_map_page(); Expanse's bank switches write
+ * the mapper registers directly, so the shadow can name a page that is no
+ * longer mapped. The mapper register holds the page in its high byte.
+ */
 void __attribute__((noinline)) snapshotSAMS(int* snapshot) {
   for(int i=0; i<6; i++) {
-    snapshot[i] = sams_map_shadow[i];
+    int reg;
+    __asm__(
+        "LI r12, >1E00\n\t"
+        "SBO 0\n\t"
+        "MOV *%1, %0\n\t"
+        "SBZ 0\n\t"
+        : "=r"(reg)
+        : "r"(0x4014 + (i << 1))
+        : "r12");
+    snapshot[i] = ((unsigned int)reg) >> 8;
   }
 }
 
