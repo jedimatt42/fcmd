@@ -205,7 +205,9 @@ void          tui_textfield_set_cursor(tui_widget_t* tf, int pos);
 ```
 
 A single-line field holding at most 80 characters. The content scrolls
-horizontally to keep the cursor visible. LEFT/RIGHT move the cursor, BEGIN/END
+horizontally to keep the cursor visible. A focused field draws the cursor as
+reverse video in attribute text modes, or as a block glyph (`0xDB`) where
+per-character attributes are unavailable. LEFT/RIGHT move the cursor, BEGIN/END
 jump to the start/end, DELETE removes the character at the cursor, ERASE clears
 the field, and BACK removes the character before the cursor.
 
@@ -432,7 +434,7 @@ these code points defined:
 | `0xDA` | ┌ | Top-left corner |
 | `0xBF` | ┐ | Top-right corner |
 | `0xD9` | ┘ | Bottom-right corner |
-| `0xDB` | █ | Progress fill / scrollbar thumb |
+| `0xDB` | █ | Progress fill / scrollbar thumb / text field cursor |
 | `0x2D` | - | Progress empty |
 
 Buttons and checkboxes use `[ ]`, `< >`, `( )`, and `*`.

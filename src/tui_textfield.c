@@ -1,5 +1,5 @@
 #include "banks.h"
-#define MYBANK BANK(12)
+#define MYBANK BANK(21)
 
 #include "tui_internal.h"
 #include "conio.h"
@@ -67,6 +67,22 @@ void tui_textfield_render(tui_widget_t* w) {
     }
     if (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) {
         vdpmemset(gColor + (addr - gImage), conio_scrnCol, w->w);
+    }
+    if ((w->flags & (TUI_WF_FOCUSED | TUI_WF_ENABLED)) ==
+            (TUI_WF_FOCUSED | TUI_WF_ENABLED) && w->w > 0) {
+        int col = d->cursor - scroll_off;
+        if (col >= 0 && col < w->w) {
+            if (nTextFlags & TEXT_FLAG_HAS_ATTRIBUTES) {
+                /* Reverse video keeps the character under the cursor visible. */
+                unsigned int fg = (conio_scrnCol >> 4) & 0x0F;
+                unsigned int bg = conio_scrnCol & 0x0F;
+                unsigned int inv = (unsigned int)((bg << 4) | fg);
+                vdpmemset(gColor + (addr - gImage) + col, inv, 1);
+            } else {
+                /* Without attributes, use the TI block cursor glyph. */
+                vdpmemset(addr + col, 0xDB, 1);
+            }
+        }
     }
 }
 
