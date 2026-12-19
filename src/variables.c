@@ -5,6 +5,7 @@
 #include "variables.h"
 #include "dictionary.h"
 #include "terminal.h"
+#include "strutil.h"
 #include "string.h"
 
 void to_upper(char* name) {
@@ -45,6 +46,20 @@ int var_set(const char* name, const char* value) {
   }
 
   return VAR_OK;
+}
+
+void initSystemVars() {
+  char zero_status[2];
+  zero_status[0] = '0';
+  zero_status[1] = 0;
+  bk_vars_set(str2ram("STATUS"), zero_status);
+
+  if (currentDsr != 0 && currentDsr->name[0] != 0) {
+    char configroot[16];
+    bk_strcpy(configroot, currentDsr->name);
+    bk_strcat(configroot, str2ram(".CONFIG."));
+    bk_vars_set(str2ram("CONFIGROOT"), configroot);
+  }
 }
 
 int var_get(const char* name, char* buf, int limit) {

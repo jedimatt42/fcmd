@@ -22,7 +22,9 @@ int var_get(const char* name, char* buf, int limit);
 // Returns a VAR_* status. It never prints; the caller reports errors.
 int var_set(const char* name, const char* value);
 void printVars();
+void initSystemVars();
 
+DECLARE_BANKED_VOID(initSystemVars, BANK(4), bk_initSystemVars, (), ())
 DECLARE_BANKED(var_get, BANK(4), int, bk_vars_get, (const char* name, char* buf, int limit), (name, buf, limit))
 DECLARE_BANKED(var_set, BANK(4), int, bk_vars_set, (const char* name, const char* value), (name, value))
 

@@ -27,6 +27,20 @@ filename.
 BACKSPACE=false
 ```
 
+### CONFIGROOT
+
+The shared configuration directory, set at startup from the first drive
+ForceCommand finds:
+
+```text
+CONFIGROOT=TIPI.CONFIG.
+```
+
+Programs can keep per-program configuration files directly in this directory.
+For example, CATMAN stores its settings in `CATMAN/CFG`, giving the full path
+`TIPI.CONFIG.CATMAN/CFG`. The value includes the trailing dot directory
+separator.
+
 ### CLOCK
 
 Select the clock used by `date`, the display bar, and the `\t` prompt escape.

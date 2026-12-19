@@ -22,7 +22,8 @@ See [Installation](Installation.md) for cartridge images, the TIPI `FC` tree,
 console ROM builds, emulators, and `deploy.sh`.
 
 On startup ForceCommand detects the display, sets the current working directory
-to the first drive found, and prompts:
+to the first drive found, sets `CONFIGROOT=<first-drive>.CONFIG.` for shared
+program configuration, and prompts:
 
 ```text
 [1100.DSK1.]

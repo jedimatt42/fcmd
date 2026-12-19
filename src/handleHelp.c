@@ -63,7 +63,7 @@ int handleHelp() {
     "rmdir sysinfo tipibeeps tipihalt tipimap "
     "tipireboot type unprotect ver width xb\n\n"
     "Variables:\n\n"
-    "BACKSPACE CLOCK FCTMP FONT PATH PIPEIN PROMPT STATUS XBADDR XBMOD\n\n"
+    "BACKSPACE CLOCK CONFIGROOT FCTMP FONT PATH PIPEIN PROMPT STATUS XBADDR XBMOD\n\n"
     "other:\n\n"
     "autocmd comment label pipeline redirect\n");
   return 0;

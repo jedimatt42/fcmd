@@ -577,7 +577,7 @@ $ help
 Commands:
 alias bar cd cfmount checksum cls color copy date delete drives...
 Variables:
-BACKSPACE CLOCK FCTMP FONT PATH PIPEIN PROMPT STATUS XBADDR XBMOD
+BACKSPACE CLOCK CONFIGROOT FCTMP FONT PATH PIPEIN PROMPT STATUS XBADDR XBMOD
 other:
 autocmd comment label pipeline redirect
 

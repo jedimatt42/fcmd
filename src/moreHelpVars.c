@@ -64,6 +64,15 @@ int moreHelpVars(char* tok) {
       "- IDE.TIME\n"
       "- MBP\n"
     );
+  } else if (matchcmd(tok, "configroot")) {
+    wraptext("==CONFIGROOT environment variable==\n\n"
+      "CONFIGROOT=<directory-path>\n\n"
+      "Set at startup to the shared configuration directory on the first drive "
+      "ForceCommand finds, for example TIPI.CONFIG.\n\n"
+      "Programs can keep configuration files directly in this directory. "
+      "CATMAN uses CATMAN/CFG, giving TIPI.CONFIG.CATMAN/CFG.\n"
+      "The value includes the trailing dot directory separator.\n"
+    );
   } else if (matchcmd(tok, "fctmp")) {
     wraptext("==FCTMP environment variable==\n\n"
       "FCTMP=<directory-path>\n\n"
