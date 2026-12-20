@@ -14,8 +14,6 @@ int sams_total_pages;
 // there before that copy runs.
 int sams_stack_page = 1;
 
-volatile int sams_map_shadow[6];
-
 void samsMapOn() {
     __asm__(
         "LI r12, >1E00\n\t"
@@ -49,12 +47,6 @@ void samsWaitStateOn() {
 }
 
 void __attribute__((noinline)) sams_map_page(int page, int location) {
-    unsigned int shadow_idx = ((unsigned int)location);
-    if (shadow_idx >= 0xA000) {
-       shadow_idx = (shadow_idx - 0xA000) >> 12; 
-       sams_map_shadow[shadow_idx] = page;       
-    }
-    
     __asm__(
         "LI r12, >1E00\n\t"
         "SRL %0, 12\n\t"
@@ -158,6 +150,5 @@ int sams_free_pages(int count) {
 int sams_read_page(int slot) {
     if (slot < 0xA000 || slot > 0xF000)
         return -1;
-    int idx = (slot - 0xA000) >> 12;
-    return sams_map_shadow[idx];
+    return inl_mapper_page(inl_read_mapper(slot));
 }

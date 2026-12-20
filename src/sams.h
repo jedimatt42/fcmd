@@ -9,8 +9,6 @@ extern int sams_total_pages;
 // SAMS page currently mapped at >3000 (the active C stack page).
 extern int sams_stack_page;
 
-extern volatile int sams_map_shadow[6];
-
 // Minimum number of 4K pages required at boot.
 // 32 pages is 128K, the smallest SAMS card that was produced.
 #define SAMS_MIN_PAGES 32
@@ -32,6 +30,27 @@ inline void inl_map_page(int page, int location) {
     :
     : "r"(location), "r"(page)
     : "r12");
+}
+
+// raw CPU-visible word of the mapper register for the 4K slot (>A000..>F000)
+static inline unsigned int inl_read_mapper(int slot) {
+  unsigned int word;
+  __asm__ __volatile__(
+    "LI r12, >1E00\n\t"
+    "SBO 0\n\t"
+    "MOV *%1, %0\n\t"
+    "SBZ 0\n\t"
+    : "=r"(word)
+    : "r"(0x4000 + ((((unsigned int)slot) >> 12) << 1))
+    : "r12");
+  return word;
+}
+
+// page held by a mapper register word. The CPU sees the page byte-swapped, and a
+// 1M card repeats it in both bytes, so mask to the installed page count.
+static inline int inl_mapper_page(unsigned int word) {
+  unsigned int page = ((word & 0xFF) << 8) | (word >> 8);
+  return page & (sams_total_pages - 1);
 }
 
 // map a logical page number into the target address

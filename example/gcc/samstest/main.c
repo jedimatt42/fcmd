@@ -4,6 +4,7 @@
  * I13 - SAMS page allocation and mapping.
  *
  * Covers: sys_sams_info, sams_alloc_pages, sams_free_pages, sams_map_page,
+ *         sams_read_page, and a direct mapper-register write seen by
  *         sams_read_page.
  *
  * On a machine without SAMS the whole test is skipped.
@@ -83,6 +84,42 @@ static void test_map_pages(void) {
     sams_free_pages(2);
 }
 
+static void raw_map_page(int page, int location) {
+    unsigned int reg = (unsigned int)location;
+    __asm__ __volatile__(
+        "LI r12, >1E00\n\t"
+        "SRL %0, 12\n\t"
+        "SLA %0, 1\n\t"
+        "SWPB %1\n\t"
+        "SBO 0\n\t"
+        "MOV %1, @>4000(%0)\n\t"
+        "SBZ 0\n\t"
+        "SWPB %1\n\t"
+        : "+r"(reg), "+r"(page)
+        :
+        : "r12");
+}
+
+/* Pages are only mapped and read back, never written, so no data is touched. */
+static void test_direct_register_width(void) {
+    struct SamsInformation info;
+    int original;
+
+    sys_sams_info(&info);
+    original = sams_read_page(SLOT);
+
+    if (info.total_pages > 0x100) {
+        raw_map_page(0x100, SLOT);
+        FC_CHECK_EQ(sams_read_page(SLOT), 0x100);
+    }
+
+    raw_map_page(info.total_pages - 1, SLOT);
+    FC_CHECK_EQ(sams_read_page(SLOT), info.total_pages - 1);
+
+    sams_map_page(original, SLOT);
+    FC_CHECK_EQ(sams_read_page(SLOT), original);
+}
+
 int main(char* args) {
     struct SamsInformation info;
     (void)args;
@@ -104,6 +141,7 @@ int main(char* args) {
     test_info_alloc_free();
     test_read_page_invalid();
     test_map_pages();
+    test_direct_register_width();
 
     return fc_summary();
 }

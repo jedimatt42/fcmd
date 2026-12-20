@@ -19,6 +19,9 @@ skip path remains for standalone use where SAMS is absent.
 - `sams_map_page` maps distinct physical pages into the `0xF000` window; each
   page keeps its own data after remapping.
 - The original page mapped at `0xF000` is read first and restored.
+- A page mapped by writing the SAMS mapper register directly is reported by
+  `sams_read_page`, so the answer always reflects the hardware mapping. Pages
+  above 255 (on cards with more than 1 MB) and the card's top page are checked.
 
 ## Safety
 
