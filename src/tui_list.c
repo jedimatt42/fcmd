@@ -181,38 +181,50 @@ void tui_list_render(tui_widget_t* w) {
     }
 }
 
+static void tui_list_move(tui_widget_t* w, struct tui_list_data* d, int idx) {
+    if (idx >= d->count) idx = d->count - 1;
+    if (idx < 0) idx = d->count > 0 ? 0 : -1;
+    d->selected = idx;
+    if (idx < d->scroll_offset) {
+        d->scroll_offset = idx;
+    } else if (idx >= d->scroll_offset + w->h) {
+        d->scroll_offset = idx - w->h + 1;
+    }
+    if (d->scroll_offset < 0) d->scroll_offset = 0;
+}
+
+/* UP/DOWN (or FCTN-E / FCTN-X letter aliases E / X) move one item. CTRL-E and
+   CTRL-X page up and down, CTRL-S and CTRL-D jump to the first and last item.
+   SPACE activates the selected item; ENTER is left for the application. */
 int tui_list_handle_key(tui_widget_t* w, int key) {
     struct tui_list_data* d = (struct tui_list_data*)tui_widget_data(w);
     int old = d->selected;
+    int page = w->h > 0 ? w->h : 1;
     switch (key) {
-        case 10:
-            if (d->selected < d->count - 1) {
-                d->selected++;
-                if (d->selected >= d->scroll_offset + w->h) {
-                    d->scroll_offset++;
-                }
-            }
+        case KEY_UP:
+        case 'e':
+        case 'E':
+            tui_list_move(w, d, d->selected - 1);
             break;
-        case 11:
-            if (d->selected > 0) {
-                d->selected--;
-                if (d->selected < d->scroll_offset) {
-                    d->scroll_offset--;
-                }
-            }
+        case KEY_DOWN:
+        case 'x':
+        case 'X':
+            tui_list_move(w, d, d->selected + 1);
             break;
-        case 147:
-            d->selected = 0;
-            d->scroll_offset = 0;
+        case KEY_CTRL_E:
+            tui_list_move(w, d, d->selected - page);
             break;
-        case 132:
-            d->selected = d->count - 1;
-            d->scroll_offset = d->count > w->h ? d->count - w->h : 0;
+        case KEY_CTRL_X:
+            tui_list_move(w, d, d->selected + page);
             break;
-        case 13:
-        case 32:
-            if (d->selected >= 0) return 1;
-            return 0;
+        case KEY_CTRL_S:
+            tui_list_move(w, d, 0);
+            break;
+        case KEY_CTRL_D:
+            tui_list_move(w, d, d->count - 1);
+            break;
+        case KEY_SPACE:
+            return d->selected >= 0;
         default:
             return 0;
     }

@@ -21,11 +21,13 @@ Interactive test for the TUI dialogs and menus.
    them. The same applies to the dialog buttons and the input field below:
    dialogs enable the mouse for their modal loop automatically.
 
-2. **Message box:** ENTER on OK (or BREAK). Always returns 0.
-3. **Confirm box:** ENTER on Yes returns 1; FCTN-8 then ENTER on No, or BREAK,
-   returns 0.
+2. **Message box:** ENTER or BACK closes it (or SPACE on OK). Always returns 0.
+3. **Confirm box:** ENTER returns 1 (Yes); BACK returns 0 (No). PROCD/REDO move
+   focus between Yes and No, and SPACE activates the focused button, so moving
+   to No and pressing SPACE also returns 0.
 4. **Input box:** prefilled with `hello`; edit then ENTER returns 1 and copies
-   the field, or BREAK returns 0. The resulting buffer is printed.
+   the field. BACK returns 0 without copying. BREAK is ignored. The resulting
+   buffer is printed.
 5. Prints the checks, `tui_done`, summary, keypress wait.
 
 The TUI pool is reinitialized before each dialog because widget allocation has

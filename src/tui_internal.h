@@ -6,6 +6,7 @@
 #include "vdp.h"
 #include "conio.h"
 #include "tipi_mouse.h"
+#include "keys.h"
 
 #define TUI_WF_VISIBLE  0x01
 #define TUI_WF_ENABLED  0x02
@@ -25,7 +26,6 @@ struct tui_state {
     unsigned char mouse_prev;   /* button mask from the previous poll */
     unsigned char mouse_col;    /* last reported character cell */
     unsigned char mouse_row;
-    unsigned char tab_focus;    /* code 6 cycles widget focus (default on) */
 };
 
 struct tui_button_data {

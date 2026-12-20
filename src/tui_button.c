@@ -69,6 +69,5 @@ void tui_button_render(tui_widget_t* w) {
 
 int tui_button_handle_key(tui_widget_t* w, int key) {
     (void)w;
-    if (key == 13 || key == 32) return 1;
-    return 0;
+    return key == KEY_SPACE;
 }

@@ -103,6 +103,7 @@
 #define KEY_BEGIN 14
 #define KEY_PROCD 12
 #define KEY_AID 1
+#define KEY_BREAK 2
 #define KEY_REDO 6
 #define KEY_BACK 15
 #define KEY_SPACE 0x20

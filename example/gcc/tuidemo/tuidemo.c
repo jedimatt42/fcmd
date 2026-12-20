@@ -1,4 +1,5 @@
 #include <fc_api.h>
+#include <kscan.h>
 
 static char tui_pool[4096];
 
@@ -43,7 +44,7 @@ static void demo_widgets() {
             if (ev.type == TUI_EV_WIDGET_ACTIVATED && ev.widget == ok) {
                 running = 0;
             }
-            if (ev.type == TUI_EV_KEY && ev.key == 2) {
+            if (ev.type == TUI_EV_KEY && ev.key == KEY_BACK) {
                 running = 0;
             }
         }
@@ -127,7 +128,7 @@ int main(char* args) {
                     }
                 }
             }
-            if (ev.type == TUI_EV_KEY && ev.key == 2) {
+            if (ev.type == TUI_EV_KEY && ev.key == KEY_BACK) {
                 running = 0;
             }
         }

@@ -95,75 +95,58 @@ tui_widget_t* tui_get_focus() {
     return tui_ctx->focus;
 }
 
-tui_widget_t* tui_focus_next() {
-    tui_win_t* win = tui_ctx->windows;
-    while (win) {
-        tui_widget_t* w = win->children;
-        int found_current = 0;
-        while (w) {
-            if (w->flags & TUI_WF_VISIBLE && w->flags & TUI_WF_ENABLED) {
-                if (found_current) {
-                    tui_widget_focus(w);
-                    return w;
-                }
-                if (w == tui_ctx->focus) {
-                    found_current = 1;
-                }
-            }
-            w = w->next;
-        }
-        if (found_current) {
-            tui_widget_t* w2 = win->children;
-            while (w2) {
-                if (w2->flags & TUI_WF_VISIBLE && w2->flags & TUI_WF_ENABLED) {
-                    tui_widget_focus(w2);
-                    return w2;
-                }
-                w2 = w2->next;
-            }
-        }
-        win = win->next;
+#define TUI_FOCUS_MAX 32
+
+static int tui_focusable(tui_widget_t* w) {
+    if (!(w->flags & TUI_WF_VISIBLE) || !(w->flags & TUI_WF_ENABLED)) return 0;
+    return w->type == TUI_WIDGET_BUTTON || w->type == TUI_WIDGET_LIST ||
+           w->type == TUI_WIDGET_TEXTFIELD || w->type == TUI_WIDGET_CHECKBOX;
+}
+
+/* The focus ring is the focusable widgets of the window that holds the focus
+   (the topmost window when nothing has focus), in creation order. A window's
+   child list is newest first, so it is reversed. */
+static int tui_focus_ring(tui_widget_t** ring) {
+    tui_win_t* win = tui_ctx->focus ? tui_ctx->focus->parent : tui_ctx->windows;
+    tui_widget_t* w;
+    int n = 0;
+    int i;
+    if (!win) return 0;
+    for (w = win->children; w && n < TUI_FOCUS_MAX; w = w->next) {
+        if (tui_focusable(w)) ring[n++] = w;
     }
-    return 0;
+    for (i = 0; i < n / 2; i++) {
+        tui_widget_t* t = ring[i];
+        ring[i] = ring[n - 1 - i];
+        ring[n - 1 - i] = t;
+    }
+    return n;
+}
+
+static tui_widget_t* tui_focus_step(int dir) {
+    tui_widget_t* ring[TUI_FOCUS_MAX];
+    int n = tui_focus_ring(ring);
+    int cur = -1;
+    int i;
+    if (n == 0) return 0;
+    for (i = 0; i < n; i++) {
+        if (ring[i] == tui_ctx->focus) cur = i;
+    }
+    if (cur < 0) {
+        i = dir > 0 ? 0 : n - 1;
+    } else {
+        i = (cur + dir + n) % n;
+    }
+    tui_widget_focus(ring[i]);
+    return ring[i];
+}
+
+tui_widget_t* tui_focus_next() {
+    return tui_focus_step(1);
 }
 
 tui_widget_t* tui_focus_prev() {
-    tui_widget_t* prev_found = 0;
-    tui_widget_t* first = 0;
-    tui_win_t* win = tui_ctx->windows;
-    while (win) {
-        tui_widget_t* w = win->children;
-        int scanning = 0;
-        while (w) {
-            if (w->flags & TUI_WF_VISIBLE && w->flags & TUI_WF_ENABLED) {
-                if (!first) first = w;
-                if (w == tui_ctx->focus) {
-                    if (prev_found) {
-                        tui_widget_focus(prev_found);
-                        return prev_found;
-                    }
-                    scanning = 1;
-                }
-                if (!scanning) {
-                    prev_found = w;
-                }
-                if (scanning) {
-                    prev_found = w;
-                }
-            }
-            w = w->next;
-        }
-        win = win->next;
-    }
-    if (first && tui_ctx->focus != first) {
-        tui_widget_focus(first);
-        return first;
-    }
-    if (prev_found && tui_ctx->focus != prev_found) {
-        tui_widget_focus(prev_found);
-        return prev_found;
-    }
-    return 0;
+    return tui_focus_step(-1);
 }
 
 void tui_render_widget(tui_widget_t* w) {

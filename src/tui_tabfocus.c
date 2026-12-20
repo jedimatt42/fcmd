@@ -3,8 +3,8 @@
 
 #include "tui_internal.h"
 
+/* Deprecated and ignored. KEY_PROCD and KEY_REDO always move focus; this
+   entry is kept so the public API table keeps its numbering. */
 void tui_set_tab_focus(int enable) {
-    if (tui_ctx) {
-        tui_ctx->tab_focus = enable ? 1 : 0;
-    }
+    (void)enable;
 }

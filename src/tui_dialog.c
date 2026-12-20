@@ -3,7 +3,10 @@
 
 #include "tui_internal.h"
 #include "conio.h"
-#include "editor.h"
+
+/* Dialog keys: ENTER applies the dialog (OK or Yes), BACK cancels it (No or
+   cancel). SPACE activates the focused button, and PROCD/REDO move focus. BREAK
+   is ignored. */
 
 int tui_message_box(const char* title, const char* msg) {
     if (!title) title = "Message";
@@ -30,16 +33,14 @@ int tui_message_box(const char* title, const char* msg) {
     tui_widget_t* ok = bk_tui_button_create(win, btn_x, 3, btn_w, "OK");
     bk_tui_widget_focus(ok);
 
-    int result = 0;
     bk_tui_mouse_enable();
     while (1) {
         struct tui_event ev;
         if (bk_tui_get_event(&ev)) {
             if (ev.type == TUI_EV_WIDGET_ACTIVATED && ev.widget == ok) {
-                result = 0;
                 break;
             }
-            if (ev.type == TUI_EV_KEY && (ev.key == KEY_BREAK || ev.key == 2)) {
+            if (ev.type == TUI_EV_KEY && (ev.key == KEY_ENTER || ev.key == KEY_BACK)) {
                 break;
             }
         }
@@ -47,7 +48,7 @@ int tui_message_box(const char* title, const char* msg) {
     bk_tui_mouse_disable();
 
     bk_tui_win_close(win);
-    return result;
+    return 0;
 }
 
 int tui_confirm_box(const char* title, const char* msg) {
@@ -87,7 +88,8 @@ int tui_confirm_box(const char* title, const char* msg) {
                 if (ev.widget == no)  { result = 0; break; }
             }
             if (ev.type == TUI_EV_KEY) {
-                if (ev.key == KEY_BREAK || ev.key == 2) { result = 0; break; }
+                if (ev.key == KEY_ENTER) { result = 1; break; }
+                if (ev.key == KEY_BACK)  { result = 0; break; }
             }
         }
     }
@@ -125,30 +127,25 @@ int tui_input_box(const char* title, const char* prompt, char* buf, int len) {
     int btn_w = 6;
     int btn_x = (win_w - 2 - btn_w) / 2;
     tui_widget_t* ok = bk_tui_button_create(win, btn_x, 4, btn_w, "OK");
-    bk_tui_widget_focus(ok);
-    bk_tui_widget_focus(tf);
 
     int result = 0;
     bk_tui_mouse_enable();
     while (1) {
         struct tui_event ev;
         if (bk_tui_get_event(&ev)) {
-            if (ev.type == TUI_EV_WIDGET_ACTIVATED) {
-                if (ev.widget == ok) {
-                    const char* text = bk_tui_textfield_get(tf);
-                    tui_strncpy(buf, text, len);
-                    result = 1;
-                    break;
-                }
+            int accept = 0;
+            if (ev.type == TUI_EV_WIDGET_ACTIVATED && ev.widget == ok) {
+                accept = 1;
+            } else if (ev.type == TUI_EV_KEY && ev.key == KEY_ENTER) {
+                accept = 1;
+            } else if (ev.type == TUI_EV_KEY && ev.key == KEY_BACK) {
+                break;
             }
-            if (ev.type == TUI_EV_KEY) {
-                if (ev.key == KEY_BREAK || ev.key == 2) { result = 0; break; }
-                if (ev.key == 13) {
-                    const char* text = bk_tui_textfield_get(tf);
-                    tui_strncpy(buf, text, len);
-                    result = 1;
-                    break;
-                }
+            if (accept) {
+                const char* text = bk_tui_textfield_get(tf);
+                tui_strncpy(buf, text, len);
+                result = 1;
+                break;
             }
         }
     }

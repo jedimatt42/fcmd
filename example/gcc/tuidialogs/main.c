@@ -71,20 +71,20 @@ int main(char* args) {
     /* ---- message box ---- */
     tui_init(tui_pool, sizeof(tui_pool));
     to_text();
-    term_puts("Message box: press ENTER on OK (or BREAK)\n");
+    term_puts("Message box: press ENTER or BACK to close\n");
     rc_msg = tui_message_box("Message", "Press ENTER on OK");
 
     /* ---- confirm box ---- */
     tui_init(tui_pool, sizeof(tui_pool));
     to_text();
-    term_puts("Confirm: ENTER=Yes, FCTN-8 then ENTER=No, BREAK=No\n");
-    term_puts("Return is 1 for Yes, 0 for No/BREAK.\n");
+    term_puts("Confirm: ENTER=Yes, BACK=No. PROCD/REDO move focus, SPACE activates\n");
+    term_puts("Return is 1 for Yes, 0 for No.\n");
     rc_confirm = tui_confirm_box("Confirm", "Choose Yes or No");
 
     /* ---- input box ---- */
     tui_init(tui_pool, sizeof(tui_pool));
     to_text();
-    term_puts("Input: edit the text then ENTER, or BREAK to cancel\n");
+    term_puts("Input: edit the text then ENTER to accept, or BACK to cancel\n");
     set_hello(buf);
     rc_input = tui_input_box("Input", "Text:", buf, (int)sizeof(buf));
 

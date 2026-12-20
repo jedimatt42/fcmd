@@ -4,7 +4,6 @@
 #include "tui_internal.h"
 #include "terminal.h"
 #include "tipi_mouse.h"
-#include "editor.h"
 #include "kscan.h"
 #include "detect_vdp.h"
 
@@ -96,7 +95,7 @@ static tui_widget_t* tui_mouse_hit(int col, int row, tui_win_t** win_out) {
     return 0;
 }
 
-/* Focus the clicked widget and let it react as if ENTER was pressed. Returns 1
+/* Focus the clicked widget and let it react as if SPACE was pressed. Returns 1
    when that counts as a widget activation. */
 static int tui_mouse_activate(tui_widget_t* w, tui_win_t* win, int col, int row) {
     if (!w || !win) return 0;
@@ -109,7 +108,7 @@ static int tui_mouse_activate(tui_widget_t* w, tui_win_t* win, int col, int row)
             if (idx < 0 || idx >= d->count) return 0;
             tui_widget_focus(w);
             bk_tui_list_set_selected(w, idx);
-            return tui_handle_widget_key(w, 13);
+            return tui_handle_widget_key(w, KEY_SPACE);
         }
         case TUI_WIDGET_TEXTFIELD: {
             struct tui_textfield_data* d = (struct tui_textfield_data*)tui_widget_data(w);
@@ -124,7 +123,7 @@ static int tui_mouse_activate(tui_widget_t* w, tui_win_t* win, int col, int row)
         case TUI_WIDGET_BUTTON:
         case TUI_WIDGET_CHECKBOX:
             tui_widget_focus(w);
-            return tui_handle_widget_key(w, 13);
+            return tui_handle_widget_key(w, KEY_SPACE);
         default:
             return 0;
     }
@@ -144,28 +143,17 @@ int tui_get_event(struct tui_event* ev) {
         ev->key = k;
         ev->type = TUI_EV_KEY;
 
-        if (k == 6 && tui_ctx->tab_focus) {
+        if (k == KEY_PROCD) {
             tui_focus_next();
             return 1;
         }
-        if (k == 2) {
-            if (tui_ctx->windows) {
-                tui_win_t* top = tui_ctx->windows;
-                tui_win_t* last = top;
-                while (last->next) last = last->next;
-                if (last->children == 0 || tui_ctx->focus == 0) {
-                    tui_win_close(last);
-                    return 1;
-                }
-            }
+        if (k == KEY_REDO) {
+            tui_focus_prev();
+            return 1;
         }
-        if (tui_ctx->focus) {
-            int handled = tui_handle_widget_key(tui_ctx->focus, k);
-            if (handled) {
-                ev->type = TUI_EV_WIDGET_ACTIVATED;
-                ev->widget = tui_ctx->focus;
-                return 1;
-            }
+        if (tui_ctx->focus && tui_handle_widget_key(tui_ctx->focus, k)) {
+            ev->type = TUI_EV_WIDGET_ACTIVATED;
+            ev->widget = tui_ctx->focus;
         }
         return 1;
     }

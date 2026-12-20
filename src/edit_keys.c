@@ -42,10 +42,10 @@ int ed_handleKeys(char* devpath, int* insert_mode, int* cursor, int k) {
       ed_historyUp();
     }
     break;
-  case KEY_END:
+  case KEY_CTRL_D:
     ed_gotoEndOfLine();
     break;
-  case KEY_BEGIN:
+  case KEY_CTRL_S:
     ed_gotoBeginningOfLine();
     break;
   case KEY_ENTER:

@@ -163,8 +163,9 @@ void          tui_button_set_label(tui_widget_t* btn, const char* label);
 ```
 
 A focused button appears as `< Label >`, an unfocused button as `[ Label ]`, and
-a disabled button as `( Label )`. ENTER or SPACE activates the focused button
-and produces `TUI_EV_WIDGET_ACTIVATED`.
+a disabled button as `( Label )`. SPACE activates the focused button and
+produces `TUI_EV_WIDGET_ACTIVATED`. ENTER is not a widget key; it reaches the
+application (or a dialog) as `TUI_EV_KEY`.
 
 ### Label
 
@@ -189,8 +190,10 @@ void          tui_list_set_selected(tui_widget_t* list, int idx);
 ```
 
 Item text is limited to 39 characters. A scrollbar appears when the list is
-longer than the visible height. UP/DOWN move the selection, BEGIN/END jump to
-the first/last item, and ENTER or SPACE activates the selected item.
+longer than the visible height. UP/DOWN move the selection one item (FCTN-E and
+FCTN-X, or `e`/`E` and `x`/`X`). CTRL-E and CTRL-X page up and down, and
+CTRL-S and CTRL-D jump to the first and last item. SPACE activates the selected
+item.
 
 `tui_list_add` and `tui_list_insert` return the item index, or `-1` on failure.
 `tui_list_get_selected` returns `-1` when nothing is selected.
@@ -207,9 +210,12 @@ void          tui_textfield_set_cursor(tui_widget_t* tf, int pos);
 A single-line field holding at most 80 characters. The content scrolls
 horizontally to keep the cursor visible. A focused field draws the cursor as
 reverse video in attribute text modes, or as a block glyph (`0xDB`) where
-per-character attributes are unavailable. LEFT/RIGHT move the cursor, BEGIN/END
-jump to the start/end, DELETE removes the character at the cursor, ERASE clears
-the field, and BACK removes the character before the cursor.
+per-character attributes are unavailable. RIGHT moves the cursor right. LEFT
+moves it left, or, when the ForceCommand `BACKSPACE` setting is true, deletes the
+character before the cursor. DELETE removes the character at the cursor, ERASE
+clears the field, CTRL-S and CTRL-D jump to the start and end, and printable
+characters are inserted. BACK is not a text key; it reaches the application as
+a cancel or close key.
 
 ### Checkbox
 
@@ -221,8 +227,8 @@ int           tui_checkbox_get(tui_widget_t* cb);
 ```
 
 Rendering is `<*> label` when focused, `[*] label` when not focused, and
-`( ) label` when disabled (or `( * ) label` when checked). ENTER or SPACE
-toggles the state. `tui_checkbox_set` treats any nonzero value as checked;
+`( ) label` when disabled (or `( * ) label` when checked). SPACE toggles the
+state. `tui_checkbox_set` treats any nonzero value as checked;
 `tui_checkbox_get` returns 0 or 1.
 
 ### Progress bar
@@ -258,42 +264,56 @@ Event types are `TUI_EV_NONE`, `TUI_EV_KEY`, `TUI_EV_MOUSE_CLICK`,
 `tui_get_event` is non-blocking. It polls the keyboard and returns 0 when no
 event is available. It performs the built-in focus and widget key handling:
 
-* REDO moves focus to the next visible, enabled widget.
-* BREAK closes the oldest window in the stack when it has no children or no
-  widget has focus.
-* A focused button, checkbox, or list consumes ENTER/SPACE.
-* A focused text field consumes its editing keys.
+* PROCD moves focus to the next visible, enabled focusable widget.
+* REDO moves focus to the previous one.
+* A focused button, checkbox, or list activates on SPACE.
+* A focused text field inserts printable characters and handles its editing
+  keys.
+
+Focus moves within the window that holds the focus, wrapping at the ends. The
+order is creation order. Labels and progress bars are skipped.
 
 When the focused widget is activated, `ev.type` becomes
 `TUI_EV_WIDGET_ACTIVATED` and `ev.widget` identifies it. Other key events keep
-`TUI_EV_KEY` and put the key code in `ev.key`.
+`TUI_EV_KEY` and put the key code in `ev.key`. PROCD and REDO are reported as
+`TUI_EV_KEY` after focus has moved, so an application can follow the focus.
+BREAK and BACK are never handled by the library outside of dialogs; they are
+reported as `TUI_EV_KEY`.
 
 `tui_dispatch_event` is a compatibility helper; the current implementation
 returns whether the event is non-empty. Programs normally switch on `ev.type`
 after `tui_get_event`.
 
-`tui_set_focus` and `tui_widget_focus` move focus directly. REDO advances
-through the visible, enabled widgets in the window stack and wraps within a
-window. `tui_get_focus` returns the current widget or 0.
+`tui_set_focus` and `tui_widget_focus` move focus directly. `tui_get_focus`
+returns the current widget or 0. `tui_set_tab_focus` is deprecated and does
+nothing; PROCD and REDO always move focus.
 
 ## Keyboard codes
 
-| Key | Code | TUI action |
-| --- | ---: | --- |
-| REDO | 6 | Next focusable widget |
-| BREAK | 2 | Close the oldest empty window |
-| UP | 11 | List selection up |
-| DOWN | 10 | List selection down |
-| LEFT | 8 | Text cursor left |
-| RIGHT | 9 | Text cursor right |
-| ENTER | 13 | Activate button/checkbox; select list item |
-| SPACE | 32 | Toggle checkbox; select list item |
-| DELETE | 3 | Delete character at the cursor |
-| ERASE | 7 | Clear the text field |
-| BACK | 15 | Backspace |
-| BEGIN | 147 | First list item / start of text field |
-| END | 132 | Last list item / end of text field |
-| AID | 1 | Application-defined help |
+ForceCommand's own sources take the named constants from `src/keys.h`.
+Applications get the same names from the SDK's `kscan.h`.
+
+| Key | Code | Constant | TUI action |
+| --- | ---: | --- | --- |
+| PROCD (FCTN-6) | 12 | `KEY_PROCD` | Focus next widget |
+| REDO (FCTN-8) | 6 | `KEY_REDO` | Focus previous widget |
+| UP (FCTN-E) | 11 | `KEY_UP` | List selection up |
+| DOWN (FCTN-X) | 10 | `KEY_DOWN` | List selection down |
+| LEFT (FCTN-S) | 8 | `KEY_LEFT` | Text cursor left, or backspace when `BACKSPACE` is true |
+| RIGHT (FCTN-D) | 9 | `KEY_RIGHT` | Text cursor right |
+| CTRL-E | 133 | `KEY_CTRL_E` | List page up |
+| CTRL-X | 152 | `KEY_CTRL_X` | List page down |
+| CTRL-S | 147 | `KEY_CTRL_S` | Begin: first list item / start of text field |
+| CTRL-D | 132 | `KEY_CTRL_D` | End: last list item / end of text field |
+| DELETE (FCTN-1) | 3 | `KEY_DELETE` | Delete character at the cursor |
+| ERASE (FCTN-3) | 7 | `KEY_ERASE` | Clear the text field |
+| SPACE | 32 | `KEY_SPACE` | Activate focused button; toggle checkbox; activate selected list item; insert a space in a text field |
+| ENTER | 13 | `KEY_ENTER` | Not a widget key. Dialogs apply on ENTER; otherwise delivered as `TUI_EV_KEY` |
+| BACK (FCTN-9) | 15 | `KEY_BACK` (`KEY_ESC`) | Not a widget key. Dialogs cancel on BACK; otherwise delivered as `TUI_EV_KEY` |
+| BREAK (FCTN-4) | 2 | `KEY_BREAK` | Not handled. Delivered as `TUI_EV_KEY` |
+| AID (FCTN-7) | 1 | `KEY_AID` | Not handled. Delivered as `TUI_EV_KEY` |
+
+Letter aliases in list widgets: `e`/`E` move up, `x`/`X` move down.
 
 ## Mouse
 
@@ -348,8 +368,17 @@ int tui_input_box(const char* title, const char* prompt,
 ```
 
 Each dialog creates a centered window, runs its own modal event loop, cleans up,
-and returns the result. BREAK cancels. `tui_input_box` copies the entered text
-into `buf`, limited to `len` bytes, and returns 1 when accepted.
+and returns the result. The keys are the same in all three:
+
+* ENTER applies the dialog: OK for a message box, Yes for a confirm box, and
+  accept for an input box.
+* BACK cancels the dialog without applying: No for a confirm box, and cancel
+  for an input box. A message box closes on BACK too.
+* SPACE activates the focused button, and PROCD and REDO move focus.
+* BREAK is ignored.
+
+`tui_input_box` copies the entered text into `buf`, limited to `len` bytes, and
+returns 1 when accepted.
 
 Dialogs still allocate from the same TUI pool, so leave enough room for the
 window and its widgets.
@@ -365,7 +394,9 @@ int        tui_menu_get_selected(tui_win_t* menu);
 `tui_menu_create` returns `NULL` when `items` is null, `count <= 0`, or the pool
 is exhausted. It creates a popup window containing a list and focuses the list.
 The caller runs the event loop and reads the highlighted index with
-`tui_menu_get_selected`, which returns `-1` when no item is selected.
+`tui_menu_get_selected`, which returns `-1` when no item is selected. SPACE
+selects the highlighted item and produces `TUI_EV_WIDGET_ACTIVATED`. The menu
+has no OK or cancel of its own, so the caller decides what ENTER and BACK do.
 
 Destroy the menu with `tui_menu_destroy` when finished.
 
@@ -373,6 +404,7 @@ Destroy the menu with `tui_menu_destroy` when finished.
 
 ```c
 #include <fc_api.h>
+#include <kscan.h>
 
 static char pool[4096];
 
@@ -405,7 +437,7 @@ int main(char* args) {
 
         if (ev.type == TUI_EV_WIDGET_ACTIVATED && ev.widget == ok) {
             running = 0;
-        } else if (ev.type == TUI_EV_KEY && ev.key == 2) {
+        } else if (ev.type == TUI_EV_KEY && ev.key == KEY_BACK) {
             running = 0;
         }
     }

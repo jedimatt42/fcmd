@@ -86,48 +86,51 @@ void tui_textfield_render(tui_widget_t* w) {
     }
 }
 
+static void tui_textfield_delete_at(struct tui_textfield_data* d, int pos) {
+    for (int i = pos; i < d->len; i++) {
+        d->buffer[i] = d->buffer[i + 1];
+    }
+    d->len--;
+}
+
+/* LEFT moves the cursor, or deletes the character before it when the
+   BACKSPACE setting is true. DELETE always removes the character at the cursor.
+   ERASE clears the field. CTRL-S and CTRL-D jump to the start and end. BACK is
+   not handled here, so it reaches the application as a cancel/close key. */
 int tui_textfield_handle_key(tui_widget_t* w, int key) {
     struct tui_textfield_data* d = (struct tui_textfield_data*)tui_widget_data(w);
     int redraw = 0;
     switch (key) {
-        case 15:
+        case KEY_LEFT:
             if (d->cursor > 0) {
-                for (int i = d->cursor - 1; i < d->len; i++) {
-                    d->buffer[i] = d->buffer[i + 1];
-                }
                 d->cursor--;
-                d->len--;
-                redraw = 1;
-            }
-            break;
-        case 3:
-            if (d->cursor < d->len) {
-                for (int i = d->cursor; i < d->len; i++) {
-                    d->buffer[i] = d->buffer[i + 1];
+                if (backspace) {
+                    tui_textfield_delete_at(d, d->cursor);
                 }
-                d->len--;
+            }
+            redraw = 1;
+            break;
+        case KEY_RIGHT:
+            if (d->cursor < d->len) d->cursor++;
+            redraw = 1;
+            break;
+        case KEY_DELETE:
+            if (d->cursor < d->len) {
+                tui_textfield_delete_at(d, d->cursor);
                 redraw = 1;
             }
             break;
-        case 7:
+        case KEY_ERASE:
             d->buffer[0] = 0;
             d->cursor = 0;
             d->len = 0;
             redraw = 1;
             break;
-        case 9:
-            if (d->cursor < d->len) d->cursor++;
-            redraw = 1;
-            break;
-        case 8:
-            if (d->cursor > 0) d->cursor--;
-            redraw = 1;
-            break;
-        case 147:
+        case KEY_CTRL_S:
             d->cursor = 0;
             redraw = 1;
             break;
-        case 132:
+        case KEY_CTRL_D:
             d->cursor = d->len;
             redraw = 1;
             break;

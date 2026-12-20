@@ -69,7 +69,7 @@ void tui_checkbox_render(tui_widget_t* w) {
 }
 
 int tui_checkbox_handle_key(tui_widget_t* w, int key) {
-    if (key == 13 || key == 32) {
+    if (key == KEY_SPACE) {
         struct tui_checkbox_data* d = (struct tui_checkbox_data*)tui_widget_data(w);
         d->state = d->state ? 0 : 1;
         bk_tui_render_widget(w);
