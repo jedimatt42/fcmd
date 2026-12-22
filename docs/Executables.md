@@ -58,7 +58,7 @@ not need to repeat the value.
 * **Entry point** — address of `main`. It must be within the first 8 KB when
   SAMS pages are specified.
 * **GPU blob** — optional F18A/PICO9918 GPU routine appended after the CPU
-  image. See [F18A GPU](../internal-docs/f18a-gpu.md).
+  image.
 
 ## Loading and memory use
 
@@ -119,7 +119,7 @@ int main(char* args) {
 }
 ```
 
-The GCC header `fcsdk/fc_api.h` defines inline wrappers for all 209 API
+The GCC header `fcsdk/fc_api.h` defines inline wrappers for all 210 API
 functions. The first seven `int` arguments are passed in `r1`–`r7`, and the
 return value is in `r1`. Banked-callable functions must take at most seven
 arguments; use a struct pointer for more. Parameters must be `int`-sized.
@@ -145,8 +145,7 @@ HELWOR  TEXT 'Hello World'
         BL *R9
 ```
 
-See [API Guide](APIGuide.md), [API Reference](API.md), and
-[API calling convention](../internal-docs/api-calling.md) for the complete
+See [API Guide](APIGuide.md) and [API Reference](API.md) for the complete
 details.
 
 ## Banked executables

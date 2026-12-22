@@ -67,6 +67,42 @@ def get_api_decls():
 
     return sig_map
 
+
+def get_api_docs():
+    # return map of function name => doc comment block from the public headers
+    docs = { }
+    import glob
+    header_paths = sorted(glob.glob('src/libti99/*.h')) + sorted(glob.glob('src/*.h'))
+    name_pat = re.compile(r"DECLARE_BANKED(?:_VOID)?\((\w+),")
+    for path in header_paths:
+        with open(path, 'r') as header:
+            lines = header.readlines()
+        pending = None
+        i = 0
+        while i < len(lines):
+            stripped = lines[i].strip()
+            if stripped.startswith('/**'):
+                block = [lines[i]]
+                if not stripped.endswith('*/') or stripped == '/**':
+                    i += 1
+                    while i < len(lines):
+                        block.append(lines[i])
+                        if '*/' in lines[i]:
+                            break
+                        i += 1
+                pending = block
+            elif stripped.startswith(('/*', '*', '//')) or not stripped:
+                pass
+            elif 'DECLARE_BANKED' in lines[i]:
+                m = name_pat.search(lines[i])
+                if m and pending:
+                    docs[m.group(1)] = pending
+                pending = None
+            else:
+                pending = None
+            i += 1
+    return docs
+
 # Load all the names from api.lst
 aliases = get_api_names()
 names = aliases.keys()
@@ -83,6 +119,7 @@ with open(sys.argv[2], 'w') as api_asm:
         api_asm.write(f"\tdata {name},{banks[name]}\n")
 
 # load the signatures
+docs = get_api_docs()
 signatures = get_api_decls()
 
 # Create the client gcc include file
@@ -110,6 +147,13 @@ with open(sys.argv[4], 'w') as client_api_h:
         sig = signatures[name]
         func_name = aliases[name]
         def_name = f'fc_{func_name}'.upper()
+        doc = docs.get(name) or docs.get(func_name)
+        if doc:
+            client_api_h.write('\n')
+            for line in doc:
+                client_api_h.write(line)
+            if not doc[-1].endswith('\n'):
+                client_api_h.write('\n')
         client_api_h.write(f'\n// function: {sig[0]} {func_name}{sig[1]}\n')
         client_api_h.write(f'DECL_FC_API_CALL({def_name}, {func_name}, {sig[0]}, {sig[1]}, {sig[2]})\n')
 

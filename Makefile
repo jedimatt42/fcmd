@@ -12,6 +12,14 @@ VER:=$(shell grep "\#define APP_VER" src/main.h | cut -d '"' -f2)
 FC_MAGIC:=$(shell grep "\#define FC_EXE_MAGIC" src/main.h | cut -d ' ' -f3)
 FCSDK_ZIP=fcsdk.zip
 
+DOCS_DIR=docs
+DOCS_BUILD=build/docs
+DOCS_VENV=$(DOCS_BUILD)/venv
+DOCS_HTML=$(DOCS_BUILD)/html
+DOCS_STAMP=$(DOCS_VENV)/.requirements-installed
+SPHINX_BUILD=$(DOCS_VENV)/bin/sphinx-build
+DOCS_SOURCES=$(wildcard $(DOCS_DIR)/*.md) $(wildcard $(DOCS_DIR)/api/*.md) $(wildcard $(DOCS_DIR)/_static/*) $(DOCS_DIR)/conf.py
+
 SUPPORT=FC/BOOT FC/LOAD FC/FCMD FC/FCMDXB FC/BIN/DISKIMAGE FC/BIN/FCARC FC/BIN/FCUNARC FC/BIN/FCMENU FC/BIN/FTP FC/BIN/SAMPLE FC/BIN/SAY FC/BIN/TELNET FC/BIN/VIRGIL99 FC/BIN/FONT FC/BIN/MDOSANSI FC/BIN/MDOSFONT FC/BIN/MSXFONT FC/BIN/FCMDANSI FC/BIN/CHARSET
 
 SUBDIRS=hello samshello say tuidemo graphicsdemo apitest sysinfo strtest strfmt listtest vartest exectest termtest termread vdptool gramdump audio sndtest exittest samstest dsrtest dsrcat lvl2file lvl2dir lvl2sector mousetest tipitest socktest tlstest speechtest gfxmodes gfxbitmap gfxpixels gfxlines gfxcircle gfxpaint gfxpages gfxtiles gfxpal gfxattr tuidraw tuiwin tuiwidgets tuievents tuidialogs
@@ -35,7 +43,7 @@ ifeq ($(ONE_TARGET),)
 # TOP-LEVEL DISPATCH (ONE_TARGET not set)
 # ======================================================================
 
-.PHONY: all build_0x6000 build_0x0000 subdirs support clean apitest-dsk test-fcarc
+.PHONY: all build_0x6000 build_0x0000 subdirs support clean apitest-dsk test-fcarc docs docs-venv docs-requirements api-docs api-docs-check render-docs
 
 all: linkfile.m4 forcecmd_$(VER).zip $(FCSDK_ZIP)
 
@@ -71,6 +79,28 @@ apitest-dsk: APITEST.DSK
 test-fcarc:
 	python3 scripts/test_fcarc.py
 
+$(DOCS_VENV)/bin/python:
+	python3 -m venv $(DOCS_VENV)
+
+$(DOCS_STAMP): $(DOCS_VENV)/bin/python $(DOCS_DIR)/requirements.txt
+	$(DOCS_VENV)/bin/python -m pip install -r $(DOCS_DIR)/requirements.txt
+	touch $@
+
+docs-venv: $(DOCS_VENV)/bin/python
+
+docs-requirements: $(DOCS_STAMP)
+
+docs: render-docs
+
+api-docs:
+	python3 scripts/makedocs.py
+
+api-docs-check:
+	python3 scripts/makedocs.py --check
+
+render-docs: $(DOCS_STAMP) $(DOCS_SOURCES) api-docs
+	$(SPHINX_BUILD) -b html $(DOCS_DIR) $(DOCS_HTML)
+
 forcecmd_$(VER).zip: build_0x6000 build_0x0000 subdirs support
 	rm -f $@
 	zip -j $@ README.md build_0x0000/FCMD_0000.bin build_0x0000/FCMDG1.bin build_0x6000/FCMD3.RPK build_0x6000/FCMD3C.bin build_0x6000/FCMD3G.bin
@@ -94,7 +124,7 @@ clean:
 	rm -f *.RPK
 	rm -f APITEST.DSK
 	rm -f linkfile.m4 linkfile fcsdk.linkfile
-	rm -fr build_0x6000 build_0x0000 build_zip
+	rm -fr build_0x6000 build_0x0000 build_zip $(DOCS_BUILD)
 	$(MAKE) -C FC clean
 	for d in $(SUBDIRS); do $(MAKE) -C example/gcc/$$d clean; done
 	for d in $(UTIL_SUBDIRS); do $(MAKE) -C utilities/gcc/$$d clean; done

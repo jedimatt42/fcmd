@@ -14,14 +14,12 @@ The GCC cross-compiler toolchain targeting the TMS9900 is a prerequisite:
 
 ## API functions
 
-ForceCommand 3.0 exports **209 functions**. They provide terminal and keyboard
+ForceCommand 3.0 exports **210 functions**. They provide terminal and keyboard
 access, file and level-2 I/O, SAMS management, string and number conversion,
 graphics, text UI widgets, sound lists, mouse input, speech, TIPI sockets, and
 other conveniences.
 
-* [API Reference](API.md) — signatures and API indices for every function
-* [API calling convention](../internal-docs/api-calling.md) — detailed ABI notes
-* [Graphics API](../internal-docs/graphics.md)
+* [API Reference](API.md) — generated documentation for every function, SDK type, and constant
 * [Text UI API](TUI.md)
 * [Sound API](Sound.md)
 
@@ -31,7 +29,7 @@ to `>FC03`, and most 2.x `fc_` names were normalized to subsystem prefixes.
 
 ## SDK headers
 
-The generated SDK is in [`fcsdk/`](../fcsdk/README.md). See the
+The generated SDK is in `fcsdk/`. See the
 [C SDK guide](fcsdk.md) for setting up a GCC 1.33 project. The SDK contains:
 
 * `fc_api.h` — all API function declarations, structures, and constants

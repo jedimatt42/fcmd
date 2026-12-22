@@ -1,5 +1,6 @@
 objects
 build_*/
+build/
 linkfile.m4
 api.asm
 api.h

@@ -1,3 +1,5 @@
+# FTP
+
 ## Syntax
 
 `ftp`

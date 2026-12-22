@@ -45,7 +45,29 @@ make test-fcarc        # host-side archive tool tests
 ```
 
 `make clean` removes the build directories, generated link files, the RPK,
-`APITEST.DSK`, and the release zip.
+`APITEST.DSK`, the release zip, and the generated documentation site.
+
+## Documentation
+
+The Markdown sources in `docs/` can be converted to a Sphinx/MyST HTML site:
+
+```bash
+make api-docs         # regenerate docs/API.md and docs/api/*.md
+make api-docs-check   # verify generated API pages are up to date
+make render-docs      # HTML site -> build/docs/html/
+```
+
+`make render-docs` runs `make api-docs` first. The API reference is generated
+from doc comments in the C headers (`src/*.h`, `src/libti99/*.h`),
+`fc_api_template`, and the public SDK headers by `scripts/makedocs.py`. Edit the
+header doc comments, not the generated Markdown files under `docs/api/`.
+
+The first run creates a Python virtualenv under `build/docs/venv/` and installs
+the packages from `docs/requirements.txt` automatically. Python 3 with `venv`
+and `pip` support is required; network access is needed the first time to
+download packages. `make docs-venv` creates the virtualenv only, and
+`make docs-requirements` installs or updates the dependencies. `make docs` is
+an alias for `make render-docs`.
 
 ## Editing source
 

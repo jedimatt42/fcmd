@@ -9,8 +9,14 @@
  */
 int main(char* args);
 
+/**
+ * Terminate the program with the given status (alias for `fc_exit`).
+ */
 #define exit(x) fc_exit((x))
 
+/**
+ * Fixed low-memory API entry point pointer at `>2000`.
+ */
 #define FC_SYS *(int *)0x2000
 
 /*
@@ -18,6 +24,9 @@ int main(char* args);
  * uses r0 as a scratch register when setting up calls with 8 or more arguments,
  * so the index cannot reliably travel in r0. fc_api() reads this word before
  * overwriting it with its own trampoline data pointer.
+ */
+/**
+ * Fixed low-memory API index word at `>2002`.
  */
 #define FC_API_INDEX (*(volatile int *)0x2002)
 
@@ -27,6 +36,9 @@ int main(char* args);
  * room for limit + 1 bytes; initial text beyond limit is truncated.
  */
 
+/**
+ * Generate the inline client wrapper for one API function.
+ */
 #define DECL_FC_API_CALL(index, func, return_type, arg_sig, args)     \
     static inline return_type func arg_sig                            \
     {                                                                 \
@@ -35,7 +47,13 @@ int main(char* args);
         return tramp args;                                            \
     }
 
+/**
+ * API index/trampoline data word at `>2002`.
+ */
 #define FC_SAMS_TRAMP_DATA *((int*)0x2002)
+/**
+ * Fixed low-memory SAMS bank trampoline pointer at `>2004`.
+ */
 #define FC_SAMS_TRAMP *(int *)0x2004
 
 /*
@@ -43,6 +61,9 @@ int main(char* args);
  * with SAMS bank switching.
  * 
  * Define the function in the module (.c) with FC_SAMS(function_name) 
+ */
+/**
+ * Declare a banked function that uses SAMS switching and returns a value.
  */
 #define FC_SAMS_BANKED(bank_id, return_type, function_name, param_signature, param_list)          \
     static inline return_type function_name param_signature                                       \
@@ -67,6 +88,9 @@ int main(char* args);
  * 
  * Define the function in the module (.c) with FC_SAMS(function_name) 
  */
+/**
+ * Declare a banked function that uses SAMS switching and returns void.
+ */
 #define FC_SAMS_VOIDBANKED(bank_id, function_name, param_signature, param_list)          \
     static inline void function_name param_signature                                     \
     {                                                                                    \
@@ -89,11 +113,23 @@ int main(char* args);
  * add bank identifier to function_name when defining for SAMS banking in module (.c)
  * files.
  */
+/**
+ * Build the definition name for a SAMS-banked function.
+ */
 #define FC_SAMS(bank_id, function_name) b##bank_id##_##function_name
 
 /*
   Device Service Routine pre-loaded entry
 */
+/**
+ * A discovered device service routine and its device information.
+ *
+ * @field name Device name, NUL-padded, up to 8 characters.
+ * @field crubase CRU base address of the device DSR.
+ * @field addr DSR ROM entry address.
+ * @field unit Unit number within the device.
+ * @field cpuSup Nonzero when the DSR supports CPU-side PAB buffers.
+ */
 struct DeviceServiceRoutine {
     char name[8];
     int crubase;
@@ -105,6 +141,15 @@ struct DeviceServiceRoutine {
 /*
   System information structure
 */
+/**
+ * System, DSR, display, and current-working-directory information returned by `sys_info`.
+ *
+ * @field dsrList Pointer to the array of discovered `DeviceServiceRoutine` entries; terminated by an entry with an empty name.
+ * @field currentDsr DSR entry for the current working directory.
+ * @field currentPath NUL-terminated current working directory path.
+ * @field vdp_io_buf VDP address used by DSR routines for their I/O buffer.
+ * @field vdp_type Detected VDP identifier (`VDP_F18A`, `VDP_PICO9918`, `VDP_9938`, `VDP_9958`, `VDP_9918`).
+ */
 struct SystemInformation {
   struct DeviceServiceRoutine* dsrList; // points to array of 20 dsrs
   struct DeviceServiceRoutine* currentDsr;
@@ -114,134 +159,421 @@ struct SystemInformation {
 };
 
 // Values for vdp_type in GfxInformation
+/**
+ * VDP identifier for an F18A.
+ */
 #define VDP_F18A 0xF18A
+/**
+ * VDP identifier for a PICO9918.
+ */
 #define VDP_PICO9918 0xF198
+/**
+ * VDP identifier for a Yamaha V9938.
+ */
 #define VDP_9938 0x9938
+/**
+ * VDP identifier for a Yamaha V9958.
+ */
 #define VDP_9958 0x9958
+/**
+ * VDP identifier for a TMS9918A/TMS9929A family VDP.
+ */
 #define VDP_9918 0x9918
 
 // PICO9918 reports its own type but is F18A-compatible.
+/**
+ * Evaluate true when the VDP identifier is F18A-compatible.
+ */
 #define VDP_IS_F18A(t) ((t) == VDP_F18A || (t) == VDP_PICO9918)
 
 // Screen mode constants for vdp_screenmode
 // GRAPHICS: 32x24, 2 colors per 8 chars, sprites.
 //   SIT >0000(768B) | SprAttr >0300(128B) | Color >0380(32B)
 //   Pattern >0800(2048B, shared with sprite patterns)
+/**
+ * Graphics 1 mode: 32x24 tiles, 2 colors per 8 characters, sprites.
+ */
 #define VDP_SCREENMODE_GRAPHICS    0
 
 // TEXT: 40x24, 2 colors global, no sprites.
 //   SIT >0000(960B) | Pattern >0800(2048B)
 //   Color table unused, sprite tables unused
+/**
+ * 40x24 text mode with global colors and no sprites.
+ */
 #define VDP_SCREENMODE_TEXT        1
 
 // TEXT80: 80x24, 2 colors global, no sprites. Requires V9938/V9958.
 //   SIT >0000(1920B) | Pattern >1000(2048B)
+/**
+ * 80x24 text mode with global colors; requires V9938/V9958.
+ */
 #define VDP_SCREENMODE_TEXT80      2
 
 // TEXT80X30: 80x30, per-char colors, sprites. F18A only.
 //   SIT >0000(2400B) | SprAttr >0A00(128B) | Pattern >1000(2048B)
 //   Color-attrib >1800(2400B, one byte per screen pos)
+/**
+ * 80x30 per-character-color text mode; F18A only.
+ */
 #define VDP_SCREENMODE_TEXT80X30   3
 
 // TEXT80X48: 80x48, per-char colors, sprites. PICO9918 only.
 //   SIT >0000(3840B) | SprAttr >0F00(128B) | Pattern >1000(2048B)
 //   Color-attrib >1800(3840B, one byte per screen pos)
+/**
+ * 80x48 per-character-color text mode; PICO9918 only.
+ */
 #define VDP_SCREENMODE_TEXT80X48   4
 
 // TEXT80X60: 80x60, per-char colors, sprites. PICO9918 only.
 //   SIT >0000(4800B) | SprAttr >1300(128B)
 //   Color-attrib >1380(4800B, one byte per screen pos) | Pattern >2800(2048B)
+/**
+ * 80x60 per-character-color text mode; PICO9918 only.
+ */
 #define VDP_SCREENMODE_TEXT80X60   5
 
 // Color attribute values
+/**
+ * Transparent color.
+ */
 #define COLOR_TRANS 0x00
+/**
+ * Black.
+ */
 #define COLOR_BLACK 0x01
+/**
+ * Medium green.
+ */
 #define COLOR_MEDGREEN 0x02
+/**
+ * Light green.
+ */
 #define COLOR_LTGREEN 0x03
+/**
+ * Dark blue.
+ */
 #define COLOR_DKBLUE 0x04
+/**
+ * Light blue.
+ */
 #define COLOR_LTBLUE 0x05
+/**
+ * Dark red.
+ */
 #define COLOR_DKRED 0x06
+/**
+ * Cyan.
+ */
 #define COLOR_CYAN 0x07
+/**
+ * Medium red.
+ */
 #define COLOR_MEDRED 0x08
+/**
+ * Light red.
+ */
 #define COLOR_LTRED 0x09
+/**
+ * Dark yellow.
+ */
 #define COLOR_DKYELLOW 0x0A
+/**
+ * Light yellow.
+ */
 #define COLOR_LTYELLOW 0x0B
+/**
+ * Dark green.
+ */
 #define COLOR_DKGREEN 0x0C
+/**
+ * Magenta.
+ */
 #define COLOR_MAGENTA 0x0D
+/**
+ * Gray.
+ */
 #define COLOR_GRAY 0x0E
+/**
+ * White.
+ */
 #define COLOR_WHITE 0x0F
 
 /* High-level graphics modes. */
+/**
+ * TMS9918A Graphics 1 tile mode.
+ */
 #define GFX_MODE_GRAPHICS1       0
+/**
+ * 40x24 text mode.
+ */
 #define GFX_MODE_TEXT40          1
+/**
+ * TMS9918A Graphics 2 bitmap mode.
+ */
 #define GFX_MODE_GRAPHICS2       2
+/**
+ * Alias for `GFX_MODE_GRAPHICS2`.
+ */
 #define GFX_MODE_BITMAP          GFX_MODE_GRAPHICS2
+/**
+ * TMS9918A multicolor mode.
+ */
 #define GFX_MODE_MULTICOLOR      3
+/**
+ * V9938/V9958 Graphics 3 bitmap mode.
+ */
 #define GFX_MODE_GRAPHICS3       4
+/**
+ * V9938/V9958 Graphics 4 bitmap mode.
+ */
 #define GFX_MODE_GRAPHICS4       5
+/**
+ * V9938/V9958 Graphics 5 wide bitmap mode.
+ */
 #define GFX_MODE_GRAPHICS5       6
+/**
+ * V9938/V9958 Graphics 6 wide bitmap mode.
+ */
 #define GFX_MODE_GRAPHICS6       7
+/**
+ * V9938/V9958 Graphics 7 256-color mode.
+ */
 #define GFX_MODE_GRAPHICS7       8
+/**
+ * Standard V9938/V9958 80x24 text mode without F18A ECM.
+ */
 #define GFX_MODE_TEXT80          9  /* Standard V9938/V9958 80x24, no F18A ECM. */
+/**
+ * V9958 YJK+YAE color mode.
+ */
 #define GFX_MODE_YJK_YAE         10
+/**
+ * V9958 YJK/RGB color mode.
+ */
 #define GFX_MODE_YJK_RGB         11
+/**
+ * V9958 YJK color mode.
+ */
 #define GFX_MODE_YJK             12
+/**
+ * F18A 80x30 attribute text layout using F18A ECM.
+ */
 #define GFX_MODE_F18A_TEXT80X30  13
 /* F18A attribute text layouts, using F18A ECM. */
+/**
+ * F18A 80x24 attribute text layout using F18A ECM.
+ */
 #define GFX_MODE_F18A_TEXT80X24  14
+/**
+ * PICO9918 80x48 attribute text layout using F18A ECM.
+ */
 #define GFX_MODE_F18A_TEXT80X48  15
+/**
+ * PICO9918 80x60 attribute text layout using F18A ECM.
+ */
 #define GFX_MODE_F18A_TEXT80X60  16
 /* Standard V9938/V9958 80x26 Text80, without F18A ECM. */
+/**
+ * Standard V9938/V9958 80x26 Text80 mode without F18A ECM.
+ */
 #define GFX_MODE_TEXT80X26       17
 
+/**
+ * Request interlaced display.
+ */
 #define GFX_SCREEN_INTERLACED    0x0001
+/**
+ * In Graphics 1, load the ROM font into the pattern table.
+ */
 #define GFX_SCREEN_LOAD_FONT     0x0002  /* GRAPHICS1: load the ROM font into the pattern table */
+/**
+ * 8x8 sprites, unmaginified.
+ */
 #define GFX_SPRITE_8X8           0x00
+/**
+ * 8x8 sprites, magnified.
+ */
 #define GFX_SPRITE_8X8_MAG       0x01
+/**
+ * 16x16 sprites, unmaginified.
+ */
 #define GFX_SPRITE_16X16         0x02
+/**
+ * 16x16 sprites, magnified.
+ */
 #define GFX_SPRITE_16X16_MAG     0x03
 
+/**
+ * Successful graphics operation.
+ */
 #define GFX_OK                   0
+/**
+ * Invalid graphics argument.
+ */
 #define GFX_ERR_INVALID          -1
+/**
+ * Operation or mode is not supported by the detected VDP.
+ */
 #define GFX_ERR_UNSUPPORTED      -2
+/**
+ * Operation is not valid in the current mode.
+ */
 #define GFX_ERR_WRONG_MODE       -3
+/**
+ * Coordinate, color, or range argument is out of range.
+ */
 #define GFX_ERR_RANGE            -4
+/**
+ * GPU or device did not complete in time.
+ */
 #define GFX_ERR_BUSY             -5
+/**
+ * Not enough VRAM for the requested operation.
+ */
 #define GFX_ERR_NO_VRAM          -6
 
+/**
+ * Capability: text mode support.
+ */
 #define GFX_CAP_TEXT             0x0001
+/**
+ * Capability: tile drawing support.
+ */
 #define GFX_CAP_TILES            0x0002
+/**
+ * Capability: pixel drawing support.
+ */
 #define GFX_CAP_PIXELS           0x0004
+/**
+ * Capability: line drawing support.
+ */
 #define GFX_CAP_LINES            0x0008
+/**
+ * Capability: circle/ellipse drawing support.
+ */
 #define GFX_CAP_CIRCLES          0x0010
+/**
+ * Capability: flood-fill paint support.
+ */
 #define GFX_CAP_PAINT            0x0020
+/**
+ * Capability: block copy support.
+ */
 #define GFX_CAP_COPY             0x0040
+/**
+ * Capability: multiple display pages.
+ */
 #define GFX_CAP_PAGES            0x0080
+/**
+ * Capability: programmable palette.
+ */
 #define GFX_CAP_PALETTE          0x0100
+/**
+ * Capability: sprites.
+ */
 #define GFX_CAP_SPRITES          0x0200
+/**
+ * Capability: sprite collision/overflow status.
+ */
 #define GFX_CAP_SPRITE_STATUS    0x0400
+/**
+ * Capability: V9958 YJK color modes.
+ */
 #define GFX_CAP_YJK              0x0800
+/**
+ * Capability: per-character color attributes.
+ */
 #define GFX_CAP_ATTRIBUTES       0x1000
+/**
+ * Capability: F18A/PICO9918 GPU support.
+ */
 #define GFX_CAP_F18A_GPU         0x2000  /* built-in GPU BLKCPY/catalog API */
 
+/**
+ * Indexed color model.
+ */
 #define GFX_COLOR_INDEXED        0
+/**
+ * Direct RGB color model.
+ */
 #define GFX_COLOR_DIRECT         1
+/**
+ * YJK color model.
+ */
 #define GFX_COLOR_YJK            2
+/**
+ * Per-character color attribute model.
+ */
 #define GFX_COLOR_ATTRIBUTES     3
 
+/**
+ * Drawing operator: set pixel.
+ */
 #define GFX_OP_PSET              0
+/**
+ * Drawing operator: clear pixel.
+ */
 #define GFX_OP_PRESET            1
+/**
+ * Drawing operator: AND with existing pixel.
+ */
 #define GFX_OP_AND               2
+/**
+ * Drawing operator: OR with existing pixel.
+ */
 #define GFX_OP_OR                3
+/**
+ * Drawing operator: XOR with existing pixel.
+ */
 #define GFX_OP_XOR               4
+/**
+ * Normal line drawing.
+ */
 #define GFX_LINE_NORMAL          0x00
+/**
+ * Line style: draw as box edges.
+ */
 #define GFX_LINE_BOX             0x01
+/**
+ * Line style: fill the enclosed area.
+ */
 #define GFX_LINE_FILL            0x02
+/**
+ * Sentinel value requesting the default color.
+ */
 #define GFX_COLOR_DEFAULT        -1
 
+/**
+ * Pack 4-bit red, green, and blue components into a 12-bit RGB value.
+ */
 #define GFX_RGB(r, g, b) \
     ((((r) & 0x0f) << 8) | (((g) & 0x0f) << 4) | ((b) & 0x0f))
 
+/**
+ * Current graphics mode and VDP table information returned by `gfx_get_info`.
+ *
+ * @field isPal Nonzero on a 50 Hz PAL system, zero on 60 Hz NTSC.
+ * @field vdp_type Detected VDP identifier (`VDP_*`).
+ * @field mode Active `GFX_MODE_*` mode, or -1 before the first mode setup.
+ * @field width Logical screen width in pixels or text cells.
+ * @field height Logical screen height in pixels or text cells.
+ * @field physical_width Physical display width in pixels.
+ * @field physical_height Physical display height in pixels.
+ * @field colors Number of colors available in the active mode.
+ * @field color_model Active `GFX_COLOR_*` color model.
+ * @field sprite_count Number of hardware sprites available.
+ * @field display_page Active displayed page number.
+ * @field draw_page Active drawing page number.
+ * @field page_count Number of available display pages.
+ * @field capabilities Bitmask of `GFX_CAP_*` capability bits.
+ * @field image_addr VRAM address of the Screen Image Table.
+ * @field pattern_addr VRAM address of the pattern table.
+ * @field color_addr VRAM address of the color/attribute table.
+ * @field sprite_addr VRAM address of the sprite attribute table.
+ * @field sprite_pattern_addr VRAM address of the sprite pattern table.
+ */
 struct GfxInformation {
     int isPal;
     int vdp_type;
@@ -264,6 +596,13 @@ struct GfxInformation {
     unsigned int sprite_pattern_addr;
 };
 
+/**
+ * Sprite collision and overflow flags returned by `gfx_sprite_status`.
+ *
+ * @field collision Nonzero when a sprite collision was detected since the last status check.
+ * @field fifth_sprite Index of the fifth sprite on a scanline, or 0.
+ * @field overflow Nonzero when more than four sprites appear on a scanline.
+ */
 struct GfxSpriteStatus {
     int collision;
     int fifth_sprite;
@@ -273,6 +612,19 @@ struct GfxSpriteStatus {
 /*
  * Parameter block for gfx_copy. Passed by pointer so the call stays within the
  * seven register arguments the banked-call ABI supports.
+ */
+/**
+ * Rectangle copy/page-copy parameter block passed to `gfx_copy`.
+ *
+ * @field source_page Source page number.
+ * @field destination_page Destination page number.
+ * @field x1 Source rectangle first x coordinate.
+ * @field y1 Source rectangle first y coordinate.
+ * @field x2 Source rectangle second x coordinate.
+ * @field y2 Source rectangle second y coordinate.
+ * @field destination_x Destination top-left x coordinate.
+ * @field destination_y Destination top-left y coordinate.
+ * @field op Drawing operator (`GFX_OP_*`).
  */
 struct GfxCopy {
     int source_page;
@@ -293,6 +645,14 @@ struct GfxCopy {
  * address; vector_table is the host BLKCPY entry; user_vector_table is the
  * current executable's app entry, or 0 if none is active.
  */
+/**
+ * ForceCommand GPU base information returned by `f18a_gpu_info`.
+ *
+ * @field version GPU base magic (`>FC01`).
+ * @field free_addr First unused GPU GRAM address.
+ * @field vector_table Host `BLKCPY` entry address.
+ * @field user_vector_table Current executable's GPU app entry, or 0 when none is active.
+ */
 struct F18aGpuInfo {
     int version;
     unsigned int free_addr;
@@ -301,12 +661,23 @@ struct F18aGpuInfo {
 };
 
 /* The only built-in GPU routine is BLKCPY. */
+/**
+ * Built-in GPU block copy/fill routine vector.
+ */
 #define F18A_GPU_BLKCPY          0
 
 /*
  * Argument block for a compiled GPU routine. func is copied to >3F01;
  * arg[0..5] to >3F02-0D; result[0..5] is read from >3F20-2F. status is the
  * GPU status byte from >3F0F.
+ */
+/**
+ * Argument and result block for a compiled GPU routine passed to `f18a_gpu_call`.
+ *
+ * @field func GPU function ID copied to `>3F01`.
+ * @field status GPU status byte read from `>3F0F` (0 = OK).
+ * @field arg Up to six 16-bit arguments copied to `>3F02`-`>3F0D`.
+ * @field result Up to six 16-bit results read from `>3F20`-`>3F2F`.
  */
 struct GpuCall {
     unsigned char func;
@@ -315,6 +686,12 @@ struct GpuCall {
     unsigned int result[6];
 };
 
+/**
+ * SAMS allocator capacity returned by `sys_sams_info`.
+ *
+ * @field next_page Next SAMS page that would be allocated.
+ * @field total_pages Total number of 4K SAMS pages installed.
+ */
 struct SamsInformation {
   int next_page;
   int total_pages;
@@ -323,6 +700,18 @@ struct SamsInformation {
 /*
   Peripheral Access Block
 */
+/**
+ * Peripheral Access Block used by record-oriented DSR file calls.
+ *
+ * @field OpCode DSR operation code.
+ * @field Status File type and error status bits (`DSR_TYPE_*`, DSR error codes).
+ * @field VDPBuffer VDP address of the data buffer.
+ * @field RecordLength Record length; 0 on open requests autodetection.
+ * @field CharCount Number of bytes read or number of bytes to write.
+ * @field RecordNumber Record number for normal files, or available byte count for PROGRAM files.
+ * @field ScreenOffset BASIC screen bias; also receives file status on a status call.
+ * @field NameLength Length of `pName` up to the terminator; 0 lets FC use the full C string.
+ */
 struct PAB {
     unsigned char OpCode;		// see DSR_xxx list above
     unsigned char Status;		// file type and error code (DSR_ERR_xxx and DSR_TYPE_xxx)
@@ -338,6 +727,17 @@ struct PAB {
 /*
   For direct input and direct file meta data is represented as AddInfo ( or additional information )
 */
+/**
+ * Additional information block used by direct Level-2 input/output calls.
+ *
+ * @field buffer VDP/CPU buffer address associated with the transfer.
+ * @field first_sector First sector/block number; 0 selects the file metadata block.
+ * @field flags File type and protection flags.
+ * @field recs_per_sec Records per 256-byte sector.
+ * @field eof_offset Byte offset of EOF within the last sector.
+ * @field rec_length Record length.
+ * @field records Record count in byte-swapped (swizzled) form.
+ */
 struct AddInfo {
   unsigned int buffer;
   unsigned int first_sector;
@@ -351,16 +751,48 @@ struct AddInfo {
 /*
   File open mode types, default DISPLAY, FIXED, UPDATE, SEQUENTIAL
 */
+/**
+ * DSR variable-length record mode.
+ */
 #define DSR_TYPE_VARIABLE	0x10
+/**
+ * DSR internal (binary) file mode.
+ */
 #define DSR_TYPE_INTERNAL	0x08
+/**
+ * DSR output mode.
+ */
 #define DSR_TYPE_OUTPUT		0x02
+/**
+ * DSR input mode.
+ */
 #define DSR_TYPE_INPUT		0x04
+/**
+ * DSR append mode (input and output).
+ */
 #define DSR_TYPE_APPEND		0x06
+/**
+ * DSR relative-record mode.
+ */
 #define DSR_TYPE_RELATIVE	0x01
 
 /*
   catalog call back functions
 */
+/**
+ * A directory entry passed to a `dsr_catalog` directory callback.
+ *
+ * @field name File name, NUL-padded, up to 11 characters.
+ * @field type TI file type descriptor.
+ * @field sectors Allocated size in 256-byte sectors.
+ * @field reclen Record length.
+ * @field ts_hour Last-modified hour.
+ * @field ts_min Last-modified minute.
+ * @field ts_second Last-modified second.
+ * @field ts_year Last-modified year.
+ * @field ts_month Last-modified month.
+ * @field ts_day Last-modified day.
+ */
 struct DirEntry {
   char name[11];
   int type;
@@ -374,6 +806,15 @@ struct DirEntry {
   char ts_day;
 };
 
+/**
+ * Volume information passed to a `dsr_catalog` volume callback.
+ *
+ * @field volname Volume name, NUL-padded, up to 11 characters.
+ * @field total Total sectors on the volume.
+ * @field available Free sectors on the volume.
+ * @field timestamps Nonzero when the device reports file timestamps.
+ * @field dsr Reserved; not populated by the catalog callback.
+ */
 struct VolInfo {
   char volname[11];
   int total;
@@ -382,12 +823,30 @@ struct VolInfo {
   struct DeviceServiceRoutine* dsr;
 };
 
+/**
+ * Callback invoked for the volume record during `dsr_catalog`.
+ */
 typedef void (*vol_entry_cb)(struct VolInfo*);
+/**
+ * Callback invoked for each directory entry during `dsr_catalog`.
+ */
 typedef void (*dir_entry_cb)(struct DirEntry*);
 
 /*
   clock DateTime structure
 */
+/**
+ * Current date and time returned by `time_get`.
+ *
+ * @field year Full four-digit year (0 if the clock does not provide one).
+ * @field month Month, 1..12.
+ * @field day Day of month, 1..31.
+ * @field hours Hour in 12-hour form, 1..12.
+ * @field minutes Minute, 0..59.
+ * @field seconds Second, 0..59.
+ * @field pm 0 for AM, 1 for PM.
+ * @field dayOfWeek Day of week, 0 = Sunday.
+ */
 struct DateTime {
   unsigned int year;
   unsigned char month;
@@ -402,8 +861,17 @@ struct DateTime {
 /*
   fc_parse_path_param option constants
  */
+/**
+ * Path parsing: path is optional.
+ */
 #define PR_OPTIONAL 0x0000
+/**
+ * Path parsing: path is required.
+ */
 #define PR_REQUIRED 0x0001
+/**
+ * Path parsing: path may contain wildcards.
+ */
 #define PR_WILDCARD 0x0002
 
 /*
@@ -411,10 +879,19 @@ struct DateTime {
   transmit back to server. For use fc_set_identify_hook.
   If flag is 1, send ANSI identify code, if 52, send vt52 code
  */
+/**
+ * Terminal identify-response hook; `flag` is 1 for an ANSI DSR or 52 for a VT52 response.
+ */
 typedef void (*identify_callback)(int flag);
 
 /*
   speech LPC code tracking cursor structure
+ */
+/**
+ * Incremental TMS5220 LPC playback cursor used by `speech_start` and `speech_continue`.
+ *
+ * @field addr Pointer to the next LPC data byte to send.
+ * @field remaining Number of LPC bytes not yet sent.
  */
 struct LpcPlaybackCtx {
     char* addr;
@@ -424,6 +901,15 @@ struct LpcPlaybackCtx {
 /*
   TIPI Mouse return data and butten masks
  */
+/**
+ * TIPI mouse delta, button, and pointer-position data used by the `mouse_*` API.
+ *
+ * @field mx Relative mouse x movement delta.
+ * @field my Relative mouse y movement delta.
+ * @field buttons Button bitmask (`MB_*`).
+ * @field pointerx Current pointer x coordinate.
+ * @field pointery Current pointer y coordinate.
+ */
 struct MouseData {
   char mx;
   char my;
@@ -432,22 +918,59 @@ struct MouseData {
   int pointery;
 };
 
+/**
+ * Mouse left button bit.
+ */
 #define MB_LEFT 0x01
+/**
+ * Mouse right button bit.
+ */
 #define MB_RIGHT 0x02
+/**
+ * Mouse middle button bit.
+ */
 #define MB_MID 0x04
 
 /*
   Mouse pointer styles for mouse_set_pointer
  */
+/**
+ * Normal arrow pointer.
+ */
 #define MP_NORMAL       0
+/**
+ * Scroll-down pointer.
+ */
 #define MP_SCROLL_DOWN  2
+/**
+ * Scroll-up pointer.
+ */
 #define MP_SCROLL_UP    3
+/**
+ * Page-down pointer.
+ */
 #define MP_PAGE_DOWN    4
+/**
+ * Page-up pointer.
+ */
 #define MP_PAGE_UP      5
+/**
+ * Busy/hourglass pointer.
+ */
 #define MP_BUSY         6
 
 /*
   State for reentrant bufferedio socket api
+ */
+/**
+ * Reentrant buffered socket reader state used by the `sockbuf_*` API.
+ *
+ * @field socket_id TIPI socket handle byte.
+ * @field buffer Internal receive buffer (256 bytes).
+ * @field available Number of unread bytes in `buffer`.
+ * @field lastline Backing storage for the line returned by `sockbuf_readline` (256 bytes).
+ * @field loaded Internal flag: whether the buffer is currently loaded.
+ * @field tls Transport type: `TCP` (0) or `TLS` (1).
  */
 struct SocketBuffer {
   unsigned int socket_id;
@@ -458,22 +981,50 @@ struct SocketBuffer {
   int tls;
 };
 
+/**
+ * Use a TLS socket transport.
+ */
 #define TLS 1
+/**
+ * Use a plain TCP socket transport.
+ */
 #define TCP 0
 
 /*
  * var_set() status codes. var_set() never prints; it returns one of these.
  * VAR_OK is 0 so callers can test it as a boolean.
  */
+/**
+ * Operation completed successfully.
+ */
 #define VAR_OK 0
+/**
+ * Variable name pointer is NULL.
+ */
 #define VAR_ERR_INVALID_NAME 1
+/**
+ * Variable name exceeds 11 characters.
+ */
 #define VAR_ERR_NAME_TOO_LONG 2
+/**
+ * Variable value exceeds 81 characters.
+ */
 #define VAR_ERR_VALUE_TOO_LONG 3
+/**
+ * Environment dictionary cannot grow.
+ */
 #define VAR_ERR_ENV_FULL 4
 
 /*
  Linked List stack that shoves oldest items off to make room if necessary.
  Use with fc_list_ functions.
+ */
+/**
+ * Fixed-buffer LIFO list control block used by the `list_*` API.
+ *
+ * @field addr Start of the newest entry / next write position.
+ * @field end End of allocated list storage.
+ * @field ceiling One past the last usable byte.
  */
 struct List {
   char* addr;
@@ -481,6 +1032,12 @@ struct List {
   char* ceiling;
 };
   
+/**
+ * Header preceding each variable-length payload stored in a `struct List`.
+ *
+ * @field length Payload size in bytes.
+ * @field data Flexible payload byte array of `length` bytes.
+ */
 struct ListEntry {
   int length;
   char data[];
@@ -498,6 +1055,16 @@ extern void* memcpy(void* dest, const void* src, int count);
 /*
   TUI widget types
 */
+/**
+ * TUI widget type tags stored in `tui_widget.type`.
+ *
+ * @value TUI_WIDGET_BUTTON Push-button widget.
+ * @value TUI_WIDGET_LABEL Static text label.
+ * @value TUI_WIDGET_LIST Scrollable selection list.
+ * @value TUI_WIDGET_TEXTFIELD Single-line editable text field.
+ * @value TUI_WIDGET_CHECKBOX Checkbox widget.
+ * @value TUI_WIDGET_PROGRESSBAR Progress bar widget.
+ */
 enum tui_widget_type {
     TUI_WIDGET_BUTTON,
     TUI_WIDGET_LABEL,
@@ -510,6 +1077,15 @@ enum tui_widget_type {
 /*
   TUI event types
 */
+/**
+ * TUI event type tags stored in `tui_event.type`.
+ *
+ * @value TUI_EV_NONE No event.
+ * @value TUI_EV_KEY Key press delivered to the application.
+ * @value TUI_EV_MOUSE_CLICK Mouse click event.
+ * @value TUI_EV_MOUSE_MOVE Mouse movement event.
+ * @value TUI_EV_WIDGET_ACTIVATED Focused widget activated (SPACE on a button, checkbox, or list).
+ */
 enum tui_event_type {
     TUI_EV_NONE = 0,
     TUI_EV_KEY,
@@ -521,6 +1097,16 @@ enum tui_event_type {
 /*
   TUI event structure
 */
+/**
+ * A TUI input or widget-activation event returned by `tui_get_event`.
+ *
+ * @field type Event type (`TUI_EV_*`).
+ * @field widget Widget associated with the event, or NULL.
+ * @field key Key code for `TUI_EV_KEY` events.
+ * @field mx Mouse x coordinate for mouse events.
+ * @field my Mouse y coordinate for mouse events.
+ * @field buttons Mouse button bitmask for mouse events.
+ */
 struct tui_event {
     enum tui_event_type type;
     struct tui_widget* widget;
@@ -533,6 +1119,18 @@ struct tui_event {
 /*
   TUI widget base structure
 */
+/**
+ * Common header for all TUI widgets.
+ *
+ * @field type Widget type (`TUI_WIDGET_*`).
+ * @field x Position relative to the parent window's content area.
+ * @field y Position relative to the parent window's content area.
+ * @field w Widget width in cells.
+ * @field h Widget height in cells.
+ * @field flags Internal TUI widget state flags.
+ * @field parent Owning window.
+ * @field next Next widget in the owning window's list.
+ */
 struct tui_widget {
     enum tui_widget_type type;
     int x;
@@ -548,11 +1146,42 @@ struct tui_widget {
   TUI window structure
 */
 
+/**
+ * Draw the top window border and title area.
+ */
 #define TUI_BF_TOP    0x01
+/**
+ * Draw the bottom window border.
+ */
 #define TUI_BF_BOTTOM 0x02
+/**
+ * Draw the left and right window borders.
+ */
 #define TUI_BF_SIDES  0x04
+/**
+ * Draw all window borders.
+ */
 #define TUI_BF_ALL    0x07
 
+/**
+ * A TUI window, including its border, content area, title, and child lists.
+ *
+ * @field x Outer screen x position of the window.
+ * @field y Outer screen y position of the window.
+ * @field w Outer window width in cells.
+ * @field h Outer window height in cells.
+ * @field cx Content-area x origin.
+ * @field cy Content-area y origin.
+ * @field cw Content-area width in cells.
+ * @field ch Content-area height in cells.
+ * @field fg Window foreground color.
+ * @field bg Window background color.
+ * @field border_flags Border flag bits (`TUI_BF_*`).
+ * @field title Window title buffer (up to 40 characters plus NUL).
+ * @field children Linked list of child widgets.
+ * @field focus Currently focused child widget, or NULL.
+ * @field next Next window in the TUI window list.
+ */
 struct tui_window {
     int x;
     int y;
@@ -571,5 +1200,11 @@ struct tui_window {
     struct tui_window* next;
 };
 
+/**
+ * Alias for `struct tui_window`.
+ */
 typedef struct tui_window tui_win_t;
+/**
+ * Alias for `struct tui_widget`.
+ */
 typedef struct tui_widget tui_widget_t;

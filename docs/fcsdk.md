@@ -137,8 +137,7 @@ mode and VDP state safe for ForceCommand. If the program changes graphics mode,
 put any other value there so ForceCommand restores the screen on return.
 
 The GPU fields are only used by programs with an F18A/PICO9918 GPU blob. See
-[Executables](Executables.md) for the loader format and
-[F18A GPU](../internal-docs/f18a-gpu.md) for the binary layout.
+[Executables](Executables.md) for the loader format and executable header.
 
 ### `linkfile`
 
@@ -360,8 +359,9 @@ Cross-bank calls use `FC_SAMS_BANKED` and `FC_SAMS_VOIDBANKED` from
 `fc_api.h`; definition side uses `FC_SAMS(bank, function())`. The trampoline
 switches banks using the stack. Banked functions accept at most seven
 `int`-sized arguments, and they must not be passed pointers to `const` data in
-the calling bank. See [samshello](../example/gcc/samshello/README.md) for a
-complete two-bank project.
+the calling bank. See
+[samshello](https://github.com/jedimatt42/fcmd/tree/main/example/gcc/samshello)
+for a complete two-bank project.
 
 ## Compiler and ABI notes
 

@@ -1,0 +1,40 @@
+/* Widen furo's layout (defaults: content 46em, sidebar 15em). Furo's
+ * media-query breakpoints are compiled constants, so these overrides stay
+ * within furo's stock desktop breakpoints. */
+
+/* Full desktop: nav sidebar + content + right ToC sidebar. */
+@media (min-width: 82em) {
+  .content {
+    width: 50em; /* was 46em */
+  }
+  .sidebar-container,
+  .toc-drawer {
+    width: 17em; /* was 15em */
+  }
+  .sidebar-drawer {
+    /* 50em content + 2x 3em padding + 2x 17em sidebars = 90em */
+    width: calc((100% - 90em) / 2 + 17em);
+  }
+}
+
+/* Narrower desktop: right ToC collapsed to an icon. */
+@media (min-width: 63em) and (max-width: 82em) {
+  .sidebar-container {
+    width: 17em;
+  }
+  .sidebar-drawer {
+    /* 50em content + 2x 3em padding + 17em sidebar = 73em */
+    width: calc((100% - 73em) / 2 + 17em);
+  }
+}
+
+/* Pygments can tag TMS9900 assembly syntax (such as leading '>' immediates)
+ * as error tokens, which Sphinx styles bright red. Render error tokens like
+ * normal code instead (all three pygments.css rule shapes, including dark
+ * mode). */
+body .highlight .err,
+body[data-theme="dark"] .highlight .err,
+body:not([data-theme="light"]) .highlight .err {
+  color: var(--color-code-foreground);
+  background: inherit;
+}

@@ -1,3 +1,5 @@
+# TELNET
+
 ## Syntax
 
 `telnet <hostname> [port]`

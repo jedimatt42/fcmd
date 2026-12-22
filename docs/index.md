@@ -28,13 +28,10 @@ It does not start on a plain 32K system.
 * [Executables](Executables.md) — executable format, loading, memory use
 * [C SDK](fcsdk.md) — setting up a GCC 1.33 project with the ForceCommand SDK
 * [API Guide](APIGuide.md) — calling conventions and API overview
-* [API Reference](API.md) — generated reference for all 209 API functions
+* [API Reference](API.md) — generated reference for all 210 API functions
 * [Memory Map](MemoryMap.md) — CPU, VDP, and SAMS layout
-* [Graphics API](../internal-docs/graphics.md)
 * [Text UI API](TUI.md)
 * [Sound API](Sound.md)
-* [F18A GPU](../internal-docs/f18a-gpu.md)
-* [API calling convention](../internal-docs/api-calling.md)
 
 ### Hardware and installation
 
@@ -81,3 +78,57 @@ The author develops and tests with:
 * FinalGROM99
 * TIPI
 * Texas Instruments Floppy Disk Controller
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+:caption: User guide
+
+GettingStarted
+Commands
+Scripting
+Shell
+Variables
+FCARC
+ChangeLog
+ChangeLog-3.0
+```
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+:caption: Developer guide
+
+Executables
+fcsdk
+APIGuide
+API
+API-2.x
+MemoryMap
+TUI
+Sound
+tms9900gcc-Ubuntu-Installation-Guide
+```
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+:caption: Hardware and installation
+
+Compatibility
+Installation
+Building
+```
+
+```{toctree}
+:hidden:
+:maxdepth: 2
+:caption: Additional executables
+
+diskimage
+fcmenu
+font
+ftp
+telnet
+virgil99
+```

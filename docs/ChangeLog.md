@@ -13,7 +13,7 @@ See the full [ForceCommand 3.0 changelog](ChangeLog-3.0.md). Highlights:
 * New `f18a` and `height` commands, PICO9918 detection, and 80×48/80×60 modes.
 * Console ROM replacement build (`FCMD_0000.bin` plus patched `FCMDG1.bin`)
   and a 256 KB cartridge image.
-* ForceCommand 3.0 API (209 functions): new graphics, text UI, sound, mouse,
+* ForceCommand 3.0 API (210 functions): new graphics, text UI, sound, mouse,
   and F18A GPU APIs. It is not source or binary compatible with 2.x; rebuild
   all executables against the v3 SDK.
 

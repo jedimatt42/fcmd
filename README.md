@@ -15,7 +15,7 @@ Highlights:
 * Scripts with labels, comments, conditionals, and an `AUTOCMD` startup script
 * Aliases, `>`/`>>` redirection, `|` pipelines, and `more` paging
 * EA5 loading and FinalGROM99 cartridge switching
-* FCARC archives and a C SDK with 209 API functions
+* FCARC archives and a C SDK with 210 API functions
 
 ## Downloads
 
@@ -23,7 +23,7 @@ The latest binaries are available as [releases](https://github.com/jedimatt42/fc
 
 ## Documentation
 
-Full documentation lives in [`docs/`](docs/README.md):
+Full documentation lives in [`docs/`](docs/index.md):
 
 * [Getting Started](docs/GettingStarted.md)
 * [Command Reference](docs/Commands.md)
@@ -38,6 +38,14 @@ Full documentation lives in [`docs/`](docs/README.md):
 
 The built-in `help` command lists commands and topics; `help <topic>` shows
 details for one topic.
+
+Build the HTML documentation locally with:
+
+```bash
+make render-docs
+```
+
+The site is written to `build/docs/html/`.
 
 ## Building
 

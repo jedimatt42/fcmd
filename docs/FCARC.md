@@ -54,7 +54,7 @@ Limits:
 * 32 entries per source directory are catalogued at a time.
 
 The complete format specification and host-tool documentation are in
-[`utilities/gcc/fcarc/README.md`](../utilities/gcc/fcarc/README.md).
+[`utilities/gcc/fcarc/README.md`](https://github.com/jedimatt42/fcmd/blob/main/utilities/gcc/fcarc/README.md).
 
 ## Host-side tool
 

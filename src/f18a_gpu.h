@@ -109,10 +109,135 @@ int vdp_fill_fast(unsigned int addr, int value, int count);
 
 #ifdef MYBANK
 /* Public API lives in bank 0, which is the API bank. */
+/**
+ * Fills the caller's structure with the GPU base magic, first free GPU GRAM
+ * address, host `BLKCPY` entry, and current executable's app entry.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `info` | `struct F18aGpuInfo*` | Destination record (see the layout above). |
+ *
+ * **Returns:** `GFX_OK`, `GFX_ERR_INVALID` (null `info`), `GFX_ERR_UNSUPPORTED`,
+ * or `GFX_ERR_BUSY`.
+ */
 DECLARE_BANKED(f18a_gpu_info, BANK(0), int, bk_f18a_gpu_info, (struct F18aGpuInfo* info), (info))
+/**
+ * Copies `len` bytes of VRAM from `src` to `dst` using the GPU's `BLKCPY`
+ * routine.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `src` | `int` | (unsigned) source VRAM address. |
+ * | `dst` | `int` | (unsigned) destination VRAM address. |
+ * | `len` | `int` | (unsigned) byte count; must be > 0. |
+ *
+ * **Returns:** `GFX_OK`, `GFX_ERR_UNSUPPORTED` (no F18A-compatible VDP),
+ * `GFX_ERR_BUSY` (the GPU did not finish before the timeout), or
+ * `GFX_ERR_RANGE`.
+ *
+ * **Details:** both ranges must lie entirely inside the normal 16 KB VRAM range
+ * (`>0000`..`>3FFF`); zero-length and ranges that cross `>3FFF` are rejected.
+ * The copy runs synchronously -- the call waits for the GPU to go idle before
+ * returning.
+ */
 DECLARE_BANKED(f18a_gpu_copy, BANK(0), int, bk_f18a_gpu_copy, (unsigned int src, unsigned int dst, unsigned int len), (src, dst, len))
+/**
+ * Fills `len` bytes of VRAM with one byte value using `BLKCPY` fill mode.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `dst` | `int` | (unsigned) destination VRAM address. |
+ * | `value` | `int` | Fill byte, 0..255. |
+ * | `len` | `int` | (unsigned) byte count; must be > 0. |
+ *
+ * **Returns:** `GFX_OK`, `GFX_ERR_UNSUPPORTED`, `GFX_ERR_BUSY`, or
+ * `GFX_ERR_RANGE` (value outside 0..255, or a range outside normal VRAM).
+ */
 DECLARE_BANKED(f18a_gpu_fill, BANK(0), int, bk_f18a_gpu_fill, (unsigned int dst, int value, unsigned int len), (dst, value, len))
+/**
+ * Stages the standard `BLKCPY` parameter block and runs it.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `vector` | `int` | Must be `F18A_GPU_BLKCPY` (0). |
+ * | `flags` | `int` | 0 = copy, nonzero = fill. |
+ * | `src` | `int` | (unsigned) source VRAM address. |
+ * | `dst` | `int` | (unsigned) destination VRAM address. |
+ * | `len` | `int` | (unsigned) byte count. |
+ *
+ * **Returns:** `GFX_OK`, `GFX_ERR_UNSUPPORTED` (vector other than
+ * `F18A_GPU_BLKCPY`, or no F18A-compatible VDP), `GFX_ERR_BUSY`, or
+ * `GFX_ERR_RANGE`.
+ *
+ * **Details:** the source and destination ranges are validated exactly as in
+ * `f18a_gpu_copy()`.
+ */
 DECLARE_BANKED(f18a_gpu_exec, BANK(0), int, bk_f18a_gpu_exec, (int vector, int flags, unsigned int src, unsigned int dst, unsigned int len), (vector, flags, src, dst, len))
+/**
+ * Runs the current executable's compiled GPU routine.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `call` | `struct GpuCall*` | Function ID, arguments, and result buffer. |
+ *
+ * **Returns:** `GFX_OK`, `GFX_ERR_INVALID` (null `call`), `GFX_ERR_UNSUPPORTED`
+ * (no active app entry, or no F18A-compatible VDP), or `GFX_ERR_BUSY` (the GPU
+ * did not report completion before the timeout). If the GPU routine writes a
+ * nonzero status byte, that status is returned instead of `GFX_OK`.
+ *
+ * **Details:** writes `func` to `>3F01`, `arg[0..5]` to `>3F02-0D`, the blob base
+ * to `>3F1E`, clears done/status, unlocks the F18A, triggers the current app
+ * entry, polls `>3F0E`, then reads `>3F0F` into `status` and the return block
+ * into `result[0..5]`.
+ *
+ * ## Gotchas
+ *
+ * - On F18A/PICO9918 hardware the public GPU calls work in every supported text
+ *   layout and in the TMS9918A-compatible graphics modes (Graphics 1,
+ *   Graphics 2, and Multicolor); Force Command installs the GPU base during each
+ *   mode setup. On other VDPs the calls return `GFX_ERR_UNSUPPORTED`.
+ * - Force Command reserves VRAM `>3F00-3F6B` for the GPU workspace. Graphics 2
+ *   rearranges its sprite patterns, name table, PAB, and buffers so that range
+ *   stays clear; do not use it for application data in a mode that advertises
+ *   `GFX_CAP_F18A_GPU`.
+ * - In graphics and standard text modes Force Command re-locks the F18A after
+ *   each public GPU call. The enhanced F18A/PICO9918 text layouts remain
+ *   unlocked because their attributes and GPU scroll use the enhanced registers.
+ * - GPU routines address only the normal 16 KB of VRAM. `>4000` and above is
+ *   GPU GRAM, not accessible through `f18a_gpu_copy()`/`f18a_gpu_fill()`.
+ * - The calls are synchronous: Force Command triggers the GPU and polls for
+ *   completion before returning, so they consume CPU time proportional to the
+ *   byte count.
+ * - There is no clipping or wrap-around: a copy/fill range that would run past
+ *   `>3FFF` is rejected rather than truncated.
+ * - `f18a_gpu_call` needs an executable with a compiled GPU blob. Without a
+ *   blob, `user_vector_table` is 0 and `f18a_gpu_call` returns
+ *   `GFX_ERR_UNSUPPORTED`.
+ * - The GPU base is installed by Force Command's F18A/PICO9918 mode setup in
+ *   both text and TMS9918A-compatible graphics modes. In the ForceCommand shell,
+ *   run `f18a` before a program that uses the GPU; otherwise the F18A personality
+ *   is not selected, `gfx_get_info` does not report `GFX_CAP_F18A_GPU`, and the
+ *   GPU calls return `GFX_ERR_UNSUPPORTED`.
+ * - PICO9918 reports `VDP_PICO9918` but is F18A-compatible; test for either
+ *   `VDP_F18A` or `VDP_PICO9918` before using the GPU API.
+ *
+ * ## See Also
+ *
+ * - [Graphics API](gfx.md) for `gfx_get_info()`, `GFX_CAP_F18A_GPU`, and the
+ *   drawing calls available in the same F18A/PICO9918 modes.
+ * - [Video / VDP API](vdp.md) for register-level VRAM access on non-F18A
+ *   hardware.
+ */
 DECLARE_BANKED(f18a_gpu_call, BANK(0), int, bk_f18a_gpu_call, (struct GpuCall* call), (call))
 
 /* Internal helpers live in bank 7. */

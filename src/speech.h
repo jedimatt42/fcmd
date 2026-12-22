@@ -68,12 +68,112 @@ void speech_continue(struct LpcPlaybackCtx* ctx);
 void speech_wait();
 
 
+/**
+ * Resets the speech chip (command `>70` plus the ROM-mandated status read) and
+ * prepares the safe-read machinery.
+ *
+ * **Parameters / returns:** none. Call it before first use if you have taken
+ * over the chip by other means.
+ */
 DECLARE_BANKED_VOID(speech_reset, BANK(12), bk_speech_reset, (), ())
+/**
+ * Probes for a connected speech synthesizer.
+ *
+ * **Returns:** `1` if present, `0` if not.
+ *
+ * **Details:** resets the chip, issues a read command at PHROM address 0, and
+ * checks for the `>AA` status pattern the 5220 emits on its data line.
+ */
 DECLARE_BANKED(speech_detect, BANK(12), int, bk_detect_speech, (), ())
+/**
+ * Speaks a phrase from the speech ROM's built-in vocabulary.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `phrase_addr` | `int` | A **byte address inside the TMS5220 64K PHROM space** identifying the phrase. Use the `VOCAB_*` constants from `vocab.h` -- e.g. `VOCAB_HELLO` (0x351A), `VOCAB_YES` (0x7D58), `VOCAB_NO` (0x3C4F). |
+ *
+ * **Returns:** nothing; returns as soon as the command is issued (speech
+ * continues asynchronously). Use `speech_wait()` to block.
+ *
+ * **Details:** the 16-bit address is latched into the chip nibble-by-nibble
+ * (LSB first) followed by the speak-vocabulary command. The complete set of
+ * phrase constants (numbers, letters, words, and the `ZERO`..`NINE`/`DOLLARS`
+ * series) is documented in [Speech Vocabulary](vocab.md).
+ */
 DECLARE_BANKED_VOID(speech_say_vocab, BANK(12), bk_say_vocab, (int phrase_addr), (phrase_addr))
+/**
+ * Speaks a raw TMS5220 **speak-external** byte stream from CPU memory.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `addr` | `char*` | The encoded LPC frames (12 bytes per frame; produced by a 5220 assembler/encoder). |
+ * | `len` | `int` | Byte count. |
+ *
+ * **Returns:** nothing **when the data has been fed**, not when speech ends --
+ * the FIFO may still be draining. Follow with `speech_wait()` to synchronize.
+ *
+ * **Details:** internally builds a temporary context and drives
+ * `speech_start`/`speech_continue` from the v-blank, so this call itself blocks
+ * for the feeding duration (roughly `len` bytes at the chip's rate).
+ */
 DECLARE_BANKED_VOID(speech_say_data, BANK(12), bk_say_data, (const char* addr, int len), (addr, len))
+/**
+ * Begins a speak-external stream from a caller-owned context.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `ctx` | `struct LpcPlaybackCtx*` | Pre-fill `addr` with the buffer start and `remaining` with the byte count; both fields are then maintained by the API. |
+ *
+ * **Returns:** nothing.
+ *
+ * **Details:** issues the speak-external command (12-bit LPC, slowest speak
+ * rate setting, speak-while-loading off) and pushes **up to the first 16 bytes**
+ * into the chip FIFO. Then call `speech_continue(ctx)` once per frame.
+ */
 DECLARE_BANKED_VOID(speech_start, BANK(12), bk_speech_start, (struct LpcPlaybackCtx* ctx), (ctx))
+/**
+ * Feeds the next chunk of an in-progress speak-external stream.
+ *
+ * **Parameters:**
+ *
+ * | Parameter | Type | Description |
+ * | --------- | ---- | ----------- |
+ * | `ctx` | `struct LpcPlaybackCtx*` | The same context passed to `speech_start` (declared in `fc_api.h`): `char* addr` (cursor, updated), `int remaining` (bytes left, decremented). |
+ *
+ * **Returns:** nothing.
+ *
+ * **Details:** reads the chip status first; only when the FIFO signals LOW does
+ * it push **up to 8 more bytes**. Call once per frame after `speech_start` until
+ * `ctx->remaining == 0`. The context carries all state, so multiple streams
+ * could interleave (only one chip, though).
+ */
 DECLARE_BANKED_VOID(speech_continue, BANK(12), bk_speech_continue, (struct LpcPlaybackCtx* ctx), (ctx))
+/**
+ * Busy-waits until the speech synthesizer finishes talking.
+ *
+ * **Parameters / returns:** none. Polls the chip status until the TALK bit
+ * clears. Pair it with `speech_say_vocab` / `speech_say_data` when you need
+ * sequential phrases:
+ *
+ * ```c
+ * speech_say_vocab(VOCAB_HELLO);
+ * speech_wait();
+ * speech_say_vocab(VOCAB_GOODBYE);
+ * speech_wait();
+ * ```
+ *
+ * ## See Also
+ *
+ * - [Speech Vocabulary](vocab.md) -- the full `VOCAB_*` phrase
+ *   table.
+ * - [Soundlist API](snd.md) -- tones on the shared sound subsystem.
+ */
 DECLARE_BANKED_VOID(speech_wait, BANK(12), bk_speech_wait, (), ())
 
 
