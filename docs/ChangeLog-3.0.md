@@ -1,4 +1,4 @@
-# ForceCommand 3.0 changelog (unreleased)
+# ForceCommand 3.0 changelog
 
 Changes since **v2.6**. Features already shipped in the v2.x releases are not
 repeated; that includes the v2.6 TIPIMAP `CS1`/`DSK5`–`DSK9` mappings.

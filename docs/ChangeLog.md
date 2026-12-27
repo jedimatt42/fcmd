@@ -1,6 +1,6 @@
 # Change Log
 
-## ver 3.0 - unreleased
+## ver 3.0 -
 
 See the full [ForceCommand 3.0 changelog](ChangeLog-3.0.md). Highlights:
 
@@ -16,6 +16,42 @@ See the full [ForceCommand 3.0 changelog](ChangeLog-3.0.md). Highlights:
 * ForceCommand 3.0 API (210 functions): new graphics, text UI, sound, mouse,
   and F18A GPU APIs. It is not source or binary compatible with 2.x; rebuild
   all executables against the v3 SDK.
+
+## ver 2.6 - August 19, 2023 -
+
+- Update TIPIMAP command to support CS1 mapping and DSK5-9 mapping control
+
+## ver 2.5 - July 31, 2022 -
+
+- Extend API to include fc_dsr_sector_read and fc_dsr_sector_write functions.
+- Add DISKIMAGE executable to bundle.
+- Regression fix in the DISKIMAGE executable.
+
+## ver 2.4 - June 25, 2022 -
+
+- Fix 32K command recall
+- Add RDPART, RDEMDK, and RDVOL commands to configure Myarc EXP-1 with 128KOS ROM.
+
+## ver 2.3 - June 20, 2022 -
+
+- Update LVL2 subprogram calling to set PAB requirement for Myarc EXP-1 Ramdisk.
+- Improve initialization so the 'device not found' message that is seen on startup since I added the font support should stop showing up.
+
+## ver 2.2b - February 18, 2022 -
+
+- Update FTP executable - fix buffer overrun bug
+- Update VIRGIL99 executable - adds TIFILES download support over gemini protocol.
+
+## ver 2.2 - February 5, 2022 -
+
+- Add fc_tipi_log api call
+- Update VIRGIL99 to ver 1.8 - fixes history, adds bookmarks, adds local DV80 viewing
+
+## ver 2.1 - January 23, 2022 -
+
+- Add FONT environment variable to specify default Force Command style font file to load
+- Add FONT executable to load XB256 Wilhelm format fonts, fbForth 1k headerless, ForceCommand 2k headerless fonts.
+- Add FC.MDOSANSI and FC.MDOSFONT 2k files taken from the Geneve MDOS source.
 
 ## ver 2.0 - December 31, 2021 -
 

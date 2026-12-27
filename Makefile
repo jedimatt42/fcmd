@@ -104,7 +104,7 @@ render-docs: $(DOCS_STAMP) $(DOCS_SOURCES) api-docs
 forcecmd_$(VER).zip: build_0x6000 build_0x0000 subdirs support
 	rm -f $@
 	zip -j $@ README.md build_0x0000/FCMD_0000.bin build_0x0000/FCMDG1.bin build_0x6000/FCMD3.RPK build_0x6000/FCMD3C.bin build_0x6000/FCMD3G.bin
-	zip -r $@ $(SUPPORT) fcsdk
+	zip -r $@ $(SUPPORT)
 	rm -rf build_zip
 	mkdir -p build_zip/fcarc
 	cp scripts/fcarc.py utilities/gcc/fcarc/README.md build_zip/fcarc/
