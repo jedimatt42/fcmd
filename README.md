@@ -4,7 +4,7 @@ ForceCommand is a command-line shell and launcher for the TI-99/4A. It provides
 directories, batch scripting, command aliases, output redirection, pipelines,
 archives, and a C API for extension programs.
 
-**ForceCommand 3.0 requires at least 128 KB of SAMS memory.** It does not start
+**ForceCommand 3.0.0 requires at least 128 KB of SAMS memory.** It does not start
 on a plain 32K system.
 
 Highlights:
@@ -59,7 +59,7 @@ make
 
 This produces the cartridge image `build_0x6000/FCMD3C.bin`, the console ROM
 image `build_0x0000/FCMD_0000.bin`, the GROM files, `FCMD3.RPK`, the support
-tools, the C SDK, and the standalone `fcsdk.zip` SDK release.
+tools, the C SDK, and the standalone `fcsdk_3.0.0.zip` SDK release.
 
 For cartridge images, TIPI support files, emulators, and `deploy.sh`, see
 [Installation](docs/Installation.md).

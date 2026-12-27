@@ -10,7 +10,7 @@ FNAME=FCMD
 
 VER:=$(shell grep "\#define APP_VER" src/main.h | cut -d '"' -f2)
 FC_MAGIC:=$(shell grep "\#define FC_EXE_MAGIC" src/main.h | cut -d ' ' -f3)
-FCSDK_ZIP=fcsdk.zip
+FCSDK_ZIP=fcsdk_$(VER).zip
 
 DOCS_DIR=docs
 DOCS_BUILD=build/docs

@@ -1,6 +1,6 @@
 # Change Log
 
-## ver 3.0 -
+## ver 3.0.0 -
 
 See the full [ForceCommand 3.0 changelog](ChangeLog-3.0.md). Highlights:
 

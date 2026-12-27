@@ -14,6 +14,22 @@ names and signatures, public struct layouts, constants, executable magic, and
 API table order. Extend the API by adding new entries rather than changing or
 reordering existing ones.
 
+## Versioning
+
+ForceCommand uses Semantic Versioning (`MAJOR.MINOR.PATCH`). The version is
+stored in `APP_VER` in `src/main.h` and is used for release archive names.
+
+- The API, executable format, and scripting must remain compatible when the
+  major version does not change.
+- Increment the minor version for new features.
+- Increment the patch version for bug fixes.
+- Change the version in every commit.
+- If version information is already modified but uncommitted, do not increment
+  it again unless semantic versioning requires an increment relative to the
+  previously committed version.
+- Changes to built in help documentation count toward versioning. Changes to
+  external only docs do not count toward needing to roll the product version.
+
 ## Development commands
 
 ```sh
