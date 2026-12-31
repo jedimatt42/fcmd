@@ -119,7 +119,7 @@ $(FCSDK_ZIP): build_0x6000
 	zip -r $@ fcsdk
 
 clean:
-	rm -f forcecmd_*.zip $(FCSDK_ZIP)
+	rm -f forcecmd_*.zip fcsdk_*.zip
 	rm -f api.asm api.banks
 	rm -f *.RPK
 	rm -f APITEST.DSK
