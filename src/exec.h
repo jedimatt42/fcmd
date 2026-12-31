@@ -30,6 +30,8 @@ int exec_cmd(char* command);
  * - Your code and data banks remain mapped; with SAMS present FC copies the
  *   command into a private buffer so upper memory can be safely repaged during
  *   the launch.
+ * - ForceCommand's heap handle window cache is invalidated before returning,
+ *   so SAMS heap handles remain valid across the launched command.
  */
 DECLARE_BANKED(exec_cmd, BANK(0), int, bk_exec, (char* command), (command))
 

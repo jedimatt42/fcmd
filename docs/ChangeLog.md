@@ -1,5 +1,10 @@
 # Change Log
 
+## ver 3.0.1 - December 30, 2026
+
+- Fixed the SAMS heap page window cache so heap allocations/frees and nested
+  `exec_cmd` calls keep dereferenced SAMS heap handles valid.
+
 ## ver 3.0.0 -
 
 See the full [ForceCommand 3.0 changelog](ChangeLog-3.0.md). Highlights:

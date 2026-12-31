@@ -17,8 +17,8 @@ make
 ```
 
 This builds both ROM variants, the support programs, the C SDK, the examples,
-the release archive `forcecmd_3.0.0.zip`, and the standalone SDK archive
-`fcsdk_3.0.0.zip`.
+the release archive `forcecmd_3.0.1.zip`, and the standalone SDK archive
+`fcsdk_3.0.1.zip`.
 
 Build products:
 
@@ -27,7 +27,7 @@ Build products:
 | Cartridge build | `build_0x6000/FCMD3C.bin`, `build_0x6000/FCMD3G.bin`, `build_0x6000/FCMD3.RPK` |
 | Console ROM build | `build_0x0000/FCMD_0000.bin`, `build_0x0000/FCMDG1.bin` |
 | Support tools | `FC/BIN/*` |
-| SDK | `fcsdk/fc_api.h`, `fcsdk/fc.ld`, and the support headers; packaged as `fcsdk_3.0.0.zip` |
+| SDK | `fcsdk/fc_api.h`, `fcsdk/fc.ld`, and the support headers; packaged as `fcsdk_3.0.1.zip` |
 
 `FCMD3C.bin` is the 256 KB (32 × 8 KB bank) cartridge image. The console ROM
 image is 512 KB and retains the original console ROM at the top of the image.
@@ -38,7 +38,7 @@ image is 512 KB and retains the original console ROM at the top of the image.
 make build_0x6000     # cartridge build only
 make build_0x0000     # console ROM build only
 make subdirs          # example and utility programs
-make fcsdk_3.0.0.zip  # standalone C SDK archive
+make fcsdk_3.0.1.zip  # standalone C SDK archive
 make support           # FC/ support files
 make apitest-dsk       # build APITEST.DSK from the API test programs
 make test-fcarc        # host-side archive tool tests

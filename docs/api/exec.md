@@ -44,6 +44,8 @@ suppress that by ending the child normally or accepting the banner.
 - Your code and data banks remain mapped; with SAMS present FC copies the
   command into a private buffer so upper memory can be safely repaged during
   the launch.
+- ForceCommand's heap handle window cache is invalidated before returning,
+  so SAMS heap handles remain valid across the launched command.
 
 ## fc_exit
 

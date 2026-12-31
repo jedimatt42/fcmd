@@ -263,6 +263,14 @@ mapping.
 - Each heap page stores its own free-list head in the first word of the page.
 - Blocks are allocated within a single 4 KB page; handles contain a 12-bit
   offset and a 16-bit SAMS page id.
+- Heap operations map their workspace into the `0xE000` window through a
+  ledger-aware helper that updates `fc_cc_ledger` (`last_used` and slot 0).
+  This keeps the two-slot cache in `fc_cc_deref_handle` consistent with the
+  hardware mapper, so handles dereferenced before and after heap calls remain
+  valid. The `0xF000` slot is untouched by the heap.
+- `exec_cmd` invalidates all ledger slots before returning to its API caller,
+  so a launched command cannot leave the cached windows out of sync with the
+  restored hardware mapping.
 
 The heap is separate from the lower-expansion `alloc()` heap used by the shell.
 

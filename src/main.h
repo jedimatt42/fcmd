@@ -2,7 +2,7 @@
 #define _MAIN_H 1
 
 
-#define APP_VER "3.0.0"
+#define APP_VER "3.0.1"
 
 /* ForceCommand executable header magic: 0xFC00 | major version. */
 #define FC_EXE_MAGIC 0xFC03

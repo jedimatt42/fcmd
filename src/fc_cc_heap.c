@@ -46,6 +46,21 @@ static void ww(int addr, int val) {
     *(volatile int*)addr = val;
 }
 
+// 2-slot page cache shared with fc_cc_deref_handle (defined in api_data.c).
+// Ledger layout: { last_used, slot0_page (0xE000), slot1_page (0xF000) }
+extern int fc_cc_ledger[3];
+
+// Map a heap page into the 0xE000 window and record the new mapping in the
+// dereference ledger. The 0xF000 slot is left untouched because heap access
+// does not change that hardware mapping. The ledger update is placed before
+// the mapper call so the compiler can tail-call sams_map_page without having
+// to preserve page_id in a stack frame; the runtime is single-threaded.
+static void map_heap_window(int page_id) {
+    fc_cc_ledger[0] = 0;       // slot 0 is most recently used
+    fc_cc_ledger[1] = page_id; // slot 0 now maps page_id at 0xE000
+    sams_map_page(page_id, 0xE000);
+}
+
 int fc_cc_malloc(int size, int* out) {
     if (size <= 0 || size > PAGE_SIZE - PAGE_HEADER_SIZE - BLOCK_HEADER_SIZE)
         return 1;
@@ -60,7 +75,7 @@ int fc_cc_malloc(int size, int* out) {
             continue;
 
         int page_id = page_table[i] & PAGE_ID_MASK;
-        sams_map_page(page_id, 0xE000);
+        map_heap_window(page_id);
 
         int free_head = rw(0xE000);
         if (free_head == -1) {
@@ -121,7 +136,7 @@ int fc_cc_malloc(int size, int* out) {
     if (page_id < 0)
         return 2;
 
-    sams_map_page(page_id, 0xE000);
+    map_heap_window(page_id);
 
     int remaining = PAGE_SIZE - PAGE_HEADER_SIZE - block_size;
     ww(0xE000 + PAGE_HEADER_SIZE, (1 << 15) | block_size);
@@ -156,7 +171,7 @@ int fc_cc_free(int* ptr) {
     if (pi < 0)
         return 2;
 
-    sams_map_page(page_id, 0xE000);
+    map_heap_window(page_id);
 
     int header = rw(0xE000 + header_off);
     if (!(header & 0x8000))
@@ -203,7 +218,7 @@ int fc_cc_calloc(int count, int size, int* out) {
     int data_offset = out[0] & 0x0FFF;
     int page_id = out[1];
 
-    sams_map_page(page_id, 0xE000);
+    map_heap_window(page_id);
     int block_size = rw(0xE000 + data_offset - BLOCK_HEADER_SIZE) & 0x7FFF;
     int data_size = block_size - BLOCK_HEADER_SIZE;
 

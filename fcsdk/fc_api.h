@@ -1745,6 +1745,8 @@ DECL_FC_API_CALL(FC_DSR_WRITE, dsr_write, unsigned int, (struct DeviceServiceRou
  * - Your code and data banks remain mapped; with SAMS present FC copies the
  *   command into a private buffer so upper memory can be safely repaged during
  *   the launch.
+ * - ForceCommand's heap handle window cache is invalidated before returning,
+ *   so SAMS heap handles remain valid across the launched command.
  */
 
 // function: int exec_cmd(char* command)

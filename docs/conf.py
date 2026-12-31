@@ -6,7 +6,7 @@ from sphinx.highlighting import lexers
 
 main_h = Path(__file__).resolve().parent.parent / 'src' / 'main.h'
 match = re.search(r'#define\s+APP_VER\s+"([^"]+)"', main_h.read_text())
-version = match.group(1) if match else '3.0.0'
+version = match.group(1) if match else '3.0.1'
 release = version
 
 project = 'ForceCommand'
