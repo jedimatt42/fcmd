@@ -1,5 +1,11 @@
 # Change Log
 
+## ver 3.0.2 - December 31, 2026
+
+- Moved the mouse pointer sprite patterns in the shared-font 80×48 and 80×60
+  text modes to character patterns `0xF8–0xFF`, preserving the TUI glyph at
+  `0x10` and the box-drawing characters.
+
 ## ver 3.0.1 - December 30, 2026
 
 - Fixed the SAMS heap page window cache so heap allocations/frees and nested

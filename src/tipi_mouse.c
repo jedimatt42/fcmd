@@ -17,10 +17,10 @@
 #define MOUSE_CENTER_Y ((displayHeight == 24 || displayHeight == 48) ? 96 : 120)
 
 /* Text modes without a separate sprite pattern table share the font patterns.
-   Use control-character patterns that are not used for blank padding, tabs, or
-   visible text; character 0 is used as blank padding and 0x09 is tab. */
+   Use the last eight character patterns when sharing, keeping the TUI glyph at
+   0x10 and the box-drawing range intact. */
 static int mouse_pattern_base(void) {
-  return (gSpritePat == gPattern) ? 0x10 : 0x60;
+  return (gSpritePat == gPattern) ? 0xf8 : 0x60;
 }
 
 static void mouse_set_text_tables(void) {
